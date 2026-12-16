@@ -98,9 +98,14 @@ def parse_model_list(text: str) -> List[str]:
         pass
     out = []
     for line in text.splitlines():
-        m = re.search(r"[A-Za-z0-9][A-Za-z0-9._:/-]*-[A-Za-z0-9._:/-]*[A-Za-z0-9]", line)
-        if m and not line.strip().endswith(":"):
-            out.append(m.group(0))
+        line = line.strip()
+        if not line or line.endswith(":") or line.endswith("：") or re.match(r"(available|models?\b|可用)", line, re.I):
+            continue
+        # drop bullets / numbering and trailing markers such as [default], (current), ← current, *
+        line = re.sub(r"^([-*•>]|\d+[.)])\s+", "", line)
+        line = re.sub(r"\s*(\[[^\]]*\]|\((current|default|当前|默认)\)|←.*|\*)\s*$", "", line, flags=re.I).strip()
+        if line and re.search(r"[A-Za-z]", line) and len(line) <= 80:
+            out.append(line)
     return list(dict.fromkeys(out))
 
 
@@ -144,6 +149,7 @@ def resolve(p: P, cli: str, job: str = "default") -> Dict[str, Any]:
 
 DENY_RE = re.compile(r"(denied|not allowed|requires? (approval|permission)|permission (required|denied)|"
                      r"approval required|soft[- ]?den|skipp(ed|ing) (tool|action|command)|blocked by polic)", re.I)
+CUT_RE = re.compile(r"(print[- ]?timeout|timed? ?out|deadline exceeded|partial (output|response)|truncat|超时)", re.I)
 QUOTA_RE = re.compile(r"(quota|rate limit|resource[_ ]exhausted|429|usage limit|too many requests|额度)", re.I)
 AUTH_RE = re.compile(r"(not (logged|signed) in|login required|unauthori[sz]ed|\b401\b|authenticat)", re.I)
 
@@ -192,9 +198,12 @@ def run_gemini(p: P, prompt: str, job: str, call_dir: Path) -> Dict[str, Any]:
         text = prompt if len(prompt.encode("utf-8")) < 100_000 else \
             "请完整阅读文件 %s（这就是本次请求的全部内容），然后按要求作答。" % prompt_file
         argv += ["-p", text, "--output-format", "json"]
-    argv += ["--model", m["model"]]
-    if m["effort"] and ("--effort" in caps or not caps):
+    if "--model" in caps or not caps:
+        argv += ["--model", m["model"]]
+    if m["effort"] and "--effort" in caps:   # on some agy versions the effort is part of the model name
         argv += ["--effort", m["effort"]]
+    if "--print-timeout" in caps:            # older agy stops after 5 min and exits 0 with a partial answer
+        argv += ["--print-timeout", "%dm" % max(1, int(m["timeout"] // 60))]
     ro = load_config(p)["gemini"].get("readonly_args")
     if ro is not None:
         argv += list(ro)
@@ -241,6 +250,9 @@ def run_gemini(p: P, prompt: str, job: str, call_dir: Path) -> Dict[str, Any]:
             err = "agy 没登录：请在你自己的终端运行 agy 登录。%s" % tail
         elif not answer.strip():
             err = err or "agy 退出码 %s，但没有给出任何回答（非终端环境下 agy 可能吞掉输出）。%s" % (r["code"], tail)
+    if status == "ok" and CUT_RE.search(r["err"]):
+        status = "timeout"
+        err = "agy 说它到时间就停了，回答可能只有一半，这次不写入：%s" % short(r["err"], 300)
     if status == "ok" and denials:
         status = "partial"
     if reported and forbidden(load_config(p), reported):
@@ -263,7 +275,7 @@ def run_codex(p: P, prompt: str, job: str, call_dir: Path, resume: Optional[str]
         sandbox_args += list(cfg["codex"].get("search_args") or [])
     else:
         sandbox_args = ["--sandbox", "read-only"]
-        if job == "ask":
+        if job in ("ask", "review"):  # review checks what the cited papers really say
             sandbox_args += list(cfg["codex"].get("search_args") or [])
     if resume:
         argv += ["-c", 'sandbox_mode="%s"' % ("workspace-write" if job == "search" else "read-only")]
@@ -362,12 +374,30 @@ def _stamp_md(answer: str, meta: Dict[str, Any]) -> str:
     return join_front(merged, body)
 
 
+def _idea_path(p: P, key: str) -> Optional[Path]:
+    m = re.fullmatch(r"[Ii]0*(\d+)", str(key or "").strip())
+    return (p.ideas / ("I%03d.md" % int(m.group(1)))) if m else None
+
+
+def search_target(p: P, key: str) -> Tuple[str, Path, Path]:
+    """(key, brief, output) for a round (search_brief.md → search.md) or an idea (I001.md → I001.search.md)."""
+    idea = _idea_path(p, key)
+    if idea is not None:
+        if not idea.is_file():
+            raise LabError("没有这个 idea 文件：%s（先由 Gemini 写 idea 描述）" % idea.relative_to(p.root))
+        return idea.stem, idea, idea.with_name(idea.stem + ".search.md")
+    rid = norm_round(key)
+    d = p.round_dir(rid)
+    return rid, d / "search_brief.md", d / "search.md"
+
+
 def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by: Optional[str] = None) -> Dict[str, Any]:
     by = by or ("assistant" if running_under_agent() else "researcher")
-    d = p.round_dir(rid) if rid else None
+    d = p.round_dir(rid) if rid and job != "search" else None
     rel = lambda x: str(x.relative_to(p.root))  # noqa: E731
     target: Optional[Path] = None
     extra_meta: Dict[str, Any] = {}
+    recall_key = ""
     if job == "review":
         plan_path = d / "plan.md"
         if not plan_path.is_file():
@@ -379,24 +409,37 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
         target = d / "review.md"
         extra_meta = {"plan_version": plan["version"]}
         prompt = ("你是 Codex，负责审方案。按技能 %s/lab-review/SKILL.md 和 guides/rigor.md 审 %s。"
-                  "先读 research/BRIEF.md、%s、research/datasets/ 里相关的数据集笔记；"
-                  "需要时可以运行只读命令核实服务器上的事实（数据路径、数量、显卡）。"
+                  "先读 research/BRIEF.md、%s、research/datasets/ 里相关的数据集笔记%s。"
+                  "你最大的价值是**核实**：方案里提到的论文到底怎么做的（用联网搜索读原文的实验部分）、"
+                  "数据集实际有多少、预期的量级和文献对不对得上；需要时运行只读命令核实服务器上的事实。"
+                  "Gemini 会记错，你要用证据指出来，并给出怎么改。"
                   "你的**最终回答就是 review.md 的完整内容**（Markdown，从 `# ` 标题开始），不要写任何文件。"
-                  % (SKILLS, rel(plan_path), rel(d / "ask.md")))
+                  % (SKILLS, rel(plan_path), rel(d / "ask.md"),
+                     ("、%s（之前的检索结果）" % rel(d / "search.md")) if (d / "search.md").is_file() else ""))
     elif job == "search":
-        brief = d / "search_brief.md"
+        key, brief, target = search_target(p, rid or "")
+        recall_key = key
         if not brief.is_file():
-            raise LabError("先由 Gemini 写 %s（要查哪些方向、哪些相邻领域、必须找到的已知论文）。" % rel(brief))
-        target = d / "search.md"
-        prompt = ("你是 Codex，负责检索苦力。按技能 %s/lab-search/SKILL.md 和 guides/reading.md 完成 %s 里的检索任务。"
-                  "可以用联网搜索、`./bin/lab papers`（离线顶会题录）和 `./bin/lab lit`。"
-                  "你的**最终回答就是 search.md 的完整内容**，不要写任何课题文件。" % (SKILLS, rel(brief)))
+            raise LabError("先由 Gemini 写 %s（要查哪些方向、哪些相邻领域、要读多深）。" % rel(brief))
+        if key.startswith("R"):
+            errors, _ = rounds.lint_brief(read_text(brief))
+            if errors:
+                raise LabError("检索任务还不够清楚，Codex 容易搜偏。请 Gemini 先补上：\n- " + "\n- ".join(errors))
+            what = "完成 %s 里的检索任务" % rel(brief)
+        else:
+            what = "按技能里「查撞车」一节，查 %s 描述的 idea 有没有人做过、最接近的工作是哪些" % rel(brief)
+        prompt = ("你是 Codex，负责检索苦力。按技能 %s/lab-search/SKILL.md 和 guides/reading.md %s。"
+                  "先用 `./bin/lab lit local` 查我们以前读过的，再用联网搜索、`./bin/lab papers`（离线顶会题录）和 "
+                  "`./bin/lab lit`。你的**最终回答就是 %s 的完整内容**，不要写任何课题文件。"
+                  % (SKILLS, what, target.name))
+        rid = key if key.startswith("R") else None
     elif job == "check":
         if not (d / "observations.md").is_file():
             raise LabError("%s 还没有 Gemini 的观察。" % rid)
         target = d / "check.md"
         prompt = ("你是 Codex，负责核对。按技能 %s/lab-check/SKILL.md 核对 %s 里的每条观察："
                   "只查数字有没有读错、是不是 bug、说法有没有超出证据。只标注，不删除，不评价值不值得。"
+                  "标 ? 的地方必须写清为什么查不了、要什么才能查。"
                   "原始输出在 runs/%s/ 下（看 meta.json、log.txt 和结果文件，不要只看 results.md）。"
                   "你的**最终回答就是 check.md 的完整内容**，不要写任何文件。"
                   % (SKILLS, rel(d / "observations.md"), rid))
@@ -406,8 +449,8 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
         prompt = ("你是 Codex。只读，不要改任何文件。用中文、先给结论、简短回答（不超过 30 行）。"
                   "区分你核实过的事实和推断。\n\n问题：%s" % question.strip())
     else:
-        raise LabError("Codex 能接的活：review（审方案）、search（检索）、check（核对观察）、或直接提问。")
-    cd = _call_dir(p, "codex", job, rid)
+        raise LabError("Codex 能接的活：review（审方案）、search（检索，R00x 或 I00x）、check（核对观察）、或直接提问。")
+    cd = _call_dir(p, "codex", job, rid or recall_key or None)
     res = run_codex(p, prompt, job, cd)
     lint_msgs: List[str] = []
     if res["status"] == "ok" and job == "review":
@@ -419,17 +462,35 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
             if res2["status"] == "ok":
                 res["answer"] = res2["answer"]
                 lint_msgs = rounds.lint_review(p, res2["answer"])
-    row = {"at": now(), "cli": "codex", "job": job, "round": rid, "by": by, "status": res["status"],
-           "model": res["model"], "effort": res["effort"], "sec": res["sec"], "dir": rel(cd),
-           "error": res.get("error", "")}
+    if res["status"] == "ok" and job == "check":
+        obs = rounds.parse_observations(read_text(d / "observations.md"))
+        lint_msgs = rounds.lint_check(obs, rounds.parse_check(res["answer"]))
+        if lint_msgs and res.get("thread"):
+            fix = ("还差这些：\n- " + "\n- ".join(lint_msgs) + "\n请补好，最终回答只给完整的 check.md。")
+            res2 = run_codex(p, fix, job, cd, resume=res["thread"])
+            if res2["status"] == "ok":
+                res["answer"] = res2["answer"]
+                lint_msgs = rounds.lint_check(obs, rounds.parse_check(res2["answer"]))
+    recall = None
+    if res["status"] == "ok" and job == "search":
+        recall = rounds.recall_report(p, recall_key, res["answer"])
+        if recall:
+            res["answer"] = res["answer"].rstrip() + "\n\n## 召回检查（lab 自动对照，Codex 事先看不到清单）\n\n- %s\n" \
+                % rounds.describe_recall(recall)
+    row = {"at": now(), "cli": "codex", "job": job, "round": rid or recall_key or None, "by": by,
+           "status": res["status"], "model": res["model"], "effort": res["effort"], "sec": res["sec"],
+           "dir": rel(cd), "error": res.get("error", "")}
     if res["status"] == "ok" and target is not None:
-        meta = {"round": rid, "author": "codex", "model": res["model"], "via": "lab ask %s" % cd.name, "at": now()}
+        meta = {"round": rid or recall_key, "author": "codex", "model": res["model"], "via": "lab ask %s" % cd.name,
+                "at": now()}
         meta.update(extra_meta)
         atomic_write(target, _stamp_md(res["answer"], meta))
         row["wrote"] = rel(target)
     row["lint"] = lint_msgs
+    if recall:
+        row["recall"] = "%d/%d" % (len(recall["found"]), recall["total"])
     _log(p, row)
-    res.update({"target": rel(target) if target else None, "lint": lint_msgs, "dir": rel(cd)})
+    res.update({"target": rel(target) if target else None, "lint": lint_msgs, "dir": rel(cd), "recall": recall})
     return res
 
 
@@ -451,6 +512,14 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
         skill = _skill("lab-results", p)
         ctx += [d / "ask.md", d / "plan.md", d / "results.md", p.root / "guides" / "surprise.md"]
         task = "读 %s 的结果，写 observations.md。注意：你现在看不到 Codex 对结果的任何评价，这是故意的——先按你自己的眼光找意外。" % rid
+    elif job == "reply":
+        if not (d / "check.md").is_file():
+            raise LabError("%s 还没有 Codex 的核对。" % rid)
+        target = d / "reply.md"
+        skill = _skill("lab-results", p)
+        ctx += [d / "plan.md", d / "results.md", d / "observations.md", d / "check.md"]
+        task = ("Codex 核对了你在 %s 写的观察。按技能里「回应核对」一节，逐条判断（挑刺 / 对方说得对但我的点仍成立 / "
+                "我错了 / 无异议），写 reply.md。不要讨好，也不要嘴硬；不删原观察。" % rid)
     elif job == "explain":
         target = d / "explain.md"
         mode = "a"
@@ -468,7 +537,7 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
         skill = ""
         task = "问题：%s\n用中文、说人话、先给结论，不超过 40 行。凭记忆说的论文要标「凭记忆，未核实」。" % question.strip()
     else:
-        raise LabError("通过命令请 Gemini 做的只有：observe（读结果）、explain（讲解）、或直接提问。"
+        raise LabError("通过命令请 Gemini 做的只有：observe（读结果）、reply（回应核对）、explain（讲解）、或直接提问。"
                        "出方案请研究员在 agy 里直接和 Gemini 说（交互式更省额度也更准）。")
     prompt = ("你是 Gemini（Antigravity），在本课题里负责听懂研究员、出方案、读结果找意外。"
               "下面已经内联了你需要的全部材料：**不要读文件、不要运行命令**（无人值守模式下这些动作会被拒绝）。"
@@ -510,6 +579,8 @@ def describe(res: Dict[str, Any], who: str) -> str:
         lines.append("已写入 %s" % res["target"])
     for m in res.get("lint") or []:
         lines.append("格式问题（已请 Codex 改过一次，仍未满足）：%s" % m)
+    if res.get("recall"):
+        lines.append(rounds.describe_recall(res["recall"]))
     lines.append("调用记录：%s" % res.get("dir", ""))
     return "\n".join(lines)
 

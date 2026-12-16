@@ -21,7 +21,7 @@ from . import board, data, lines, rounds
 HELP = """常用（大部分时候你只需要和两个助手说话、看看板）：
   lab                     现在轮到谁、等你决定什么
   lab dash                打开看板（批准实验、挑线索、看数据集都在这里）
-  lab new "原话"           开新一轮，逐字记下你的话
+  lab new "原话" [--from L3]   开新一轮，逐字记下你的话（--from：点名沿某条线索深挖）
   lab open gemini|codex   用规定的模型打开助手（gemini 默认 Neon medium，--deep 用 Neon high 出方案）
 
 你本人才能做的（助手会被拒绝）：
@@ -30,13 +30,15 @@ HELP = """常用（大部分时候你只需要和两个助手说话、看看板�
   lab keep R3 O2 star|keep|drop ["为什么"]   把发现收进线索库
   lab trash R3 [E2] --why "原因"   放进回收站（lab restore R3 恢复整轮）
   lab data verdict 数据集 分割 no "标注不全"
+  lab answer R3 E2 "你的回答"     回答 Codex 跑实验时停下来问你的问题
 
 助手常用：
   lab show R3 [plan|review|results|obs|check]    lab check R3
   lab run R3 E1 --data 数据集A -- python src/train.py ...   lab runs [R3]
-  lab ask codex review|search|check R3   lab ask codex "问题"
-  lab ask gemini observe|explain R3 [E2]  lab ask gemini "问题"   （助手发起有次数上限）
-  lab data [new 名字]   lab papers "关键词"   lab lit search|verify "..."   lab lens "关键词"
+  lab ask codex review|search|check R3   lab ask codex search I2（idea 查撞车）   lab ask codex "问题"
+  lab ask gemini observe|reply|explain R3 [E2]  lab ask gemini "问题"   （助手发起有次数上限）
+  lab recall R3 "应该能搜到的题目" …    （Gemini 登记召回清单，Codex 看不到）
+  lab data [new 名字]   lab papers "关键词"   lab lit search|verify|local "..."   lab lens "关键词"
   lab sync [-m 说明]   lab doctor [--live]   lab init [新目录]
 """
 
@@ -53,7 +55,7 @@ def cmd_status(a) -> int:
 def cmd_new(a) -> int:
     p = _p()
     words = " ".join(a.words).strip()
-    rid = rounds.new_round(p, words, who=a.by)
+    rid = rounds.new_round(p, words, who=a.by, from_lead=a.from_lead or "")
     print("已开 %s，原话记在 research/rounds/%s/ask.md。" % (rid, rid))
     print("下一步：%s" % rounds.stage(p, rid)["label"])
     return 0
@@ -103,6 +105,19 @@ def cmd_check(a) -> int:
                 print("  ✗ %s：%s" % (eid, "；".join(probs)))
         for w in lint["warnings"]:
             print("  ! %s" % w)
+    if (d / "search_brief.md").is_file():
+        errors, warns = rounds.lint_brief(read_text(d / "search_brief.md"))
+        for m in errors:
+            bad = True
+            print("  ✗ 检索任务：%s" % m)
+        for m in warns:
+            print("  ! 检索任务：%s" % m)
+        if not rounds.recall_titles(p, rid):
+            print("  ! 检索任务：没登记召回清单。用 lab recall %s \"应该能搜到的题目\" … 登记（Codex 看不到，搜完自动对照）" % rid)
+        if (d / "search.md").is_file():
+            r = rounds.recall_report(p, rid, read_text(d / "search.md"))
+            if r:
+                print("  · %s" % rounds.describe_recall(r))
     if (d / "review.md").is_file():
         for m in rounds.lint_review(p, read_text(d / "review.md")):
             print("  审稿 ! %s" % m)
@@ -122,6 +137,14 @@ def cmd_check(a) -> int:
         for r in list_runs(p, rid):
             if r.get("data_warning"):
                 print("  ! %s %s：%s" % (r["exp"], r["run"], r["data_warning"]))
+    if (d / "observations.md").is_file() and (d / "check.md").is_file():
+        obs = rounds.parse_observations(read_text(d / "observations.md"))
+        checks = rounds.parse_check(read_text(d / "check.md"))
+        for m in rounds.lint_check(obs, checks):
+            print("  核对 ! %s" % m)
+        if (d / "reply.md").is_file():
+            for m in rounds.lint_reply(obs, checks, rounds.parse_reply(read_text(d / "reply.md"))):
+                print("  回应 ! %s" % m)
     print("没发现问题。" if not bad else "")
     return 1 if bad else 0
 
@@ -164,6 +187,29 @@ def cmd_pick(a) -> int:
     require_human("%s 选方向 %s" % (rid, pick), a.yes)
     write_json(d / "choice.json", {"pick": pick, "note": " ".join(a.note or []), "at": now(), "via": "terminal"})
     print("已记下。在 agy 里说：「%s」" % rounds.stage(p, rid)["say"])
+    return 0
+
+
+def cmd_recall(a) -> int:
+    p = _p()
+    from .ask import search_target
+    key = search_target(p, a.key)[0]
+    if a.titles:
+        rounds.set_recall(p, key, a.titles)
+        print("已登记 %d 篇（存在本机 .lab/recall/，Codex 检索时看不到；搜完 lab 会自动对照）。" % len(a.titles))
+    else:
+        titles = rounds.recall_titles(p, key)
+        print("\n".join("· " + t for t in titles) or "还没登记。")
+    return 0
+
+
+def cmd_answer(a) -> int:
+    p = _p()
+    rid = norm_round(a.round)
+    text = " ".join(a.text).strip()
+    require_human("回答 Codex 在 %s %s 的问题：%s" % (rid, a.exp, short(text, 60)), a.yes)
+    rounds.answer(p, rid, a.exp, text, via="terminal")
+    print("已记下。%s" % rounds.stage(p, rid)["label"])
     return 0
 
 
@@ -277,12 +323,12 @@ def cmd_ask(a) -> int:
     p = _p()
     rest = list(a.rest)
     who = a.who
-    jobs = {"codex": ("review", "search", "check"), "gemini": ("observe", "explain")}[who]
+    jobs = {"codex": ("review", "search", "check"), "gemini": ("observe", "reply", "explain")}[who]
     if rest and rest[0] in jobs:
         job = rest[0]
         if len(rest) < 2:
             raise LabError("写上轮次，例如：lab ask %s %s R3" % (who, job))
-        rid = norm_round(rest[1])
+        rid = rest[1] if (who, job) == ("codex", "search") else norm_round(rest[1])
         if who == "codex":
             res = ask.ask_codex(p, job, rid)
         else:
@@ -361,6 +407,14 @@ def cmd_papers(a) -> int:
 def cmd_lit(a) -> int:
     from . import lit
     q = " ".join(a.query)
+    if a.mode == "local":
+        from .core import project
+        hits = lit.local(project(), q, limit=a.top * 2)
+        for h in hits:
+            print("· %s:%d  %s" % (h["file"], h["line"], short(h["text"], 200)))
+        if not hits:
+            print("以前的检索记录里没有。")
+        return 0
     if a.mode == "verify":
         v = lit.verify(q)
         print("%s（相似度 %.2f）" % (v["verdict"], v["similarity"]))
@@ -507,7 +561,8 @@ def build() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd")
     s = sub.add_parser("status"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("help"); s.set_defaults(fn=lambda a: print(HELP) or 0)
-    s = sub.add_parser("new"); s.add_argument("words", nargs="+"); s.add_argument("--by", default="研究员"); s.set_defaults(fn=cmd_new)
+    s = sub.add_parser("new"); s.add_argument("words", nargs="+"); s.add_argument("--by", default="研究员")
+    s.add_argument("--from", dest="from_lead"); s.set_defaults(fn=cmd_new)
     s = sub.add_parser("show"); s.add_argument("round"); s.add_argument("part", nargs="?"); s.set_defaults(fn=cmd_show)
     s = sub.add_parser("check"); s.add_argument("round"); s.set_defaults(fn=cmd_check)
     s = sub.add_parser("approve"); s.add_argument("round"); s.add_argument("exps", nargs="*")
@@ -519,6 +574,9 @@ def build() -> argparse.ArgumentParser:
     s = sub.add_parser("keep"); s.add_argument("round"); s.add_argument("obs"); s.add_argument("level")
     s.add_argument("why", nargs="*"); s.add_argument("-y", "--yes", action="store_true"); s.set_defaults(fn=cmd_keep)
     s = sub.add_parser("lines"); s.set_defaults(fn=cmd_lines)
+    s = sub.add_parser("recall"); s.add_argument("key"); s.add_argument("titles", nargs="*"); s.set_defaults(fn=cmd_recall)
+    s = sub.add_parser("answer"); s.add_argument("round"); s.add_argument("exp"); s.add_argument("text", nargs="+")
+    s.add_argument("-y", "--yes", action="store_true"); s.set_defaults(fn=cmd_answer)
     s = sub.add_parser("trash"); s.add_argument("round"); s.add_argument("exp", nargs="?"); s.add_argument("--why")
     s.add_argument("-y", "--yes", action="store_true"); s.set_defaults(fn=cmd_trash)
     s = sub.add_parser("restore"); s.add_argument("round"); s.add_argument("-y", "--yes", action="store_true")
@@ -534,7 +592,7 @@ def build() -> argparse.ArgumentParser:
     s = sub.add_parser("papers"); s.add_argument("query", nargs="+"); s.add_argument("--top", type=int, default=15)
     s.add_argument("--venue"); s.add_argument("--since", type=int); s.add_argument("--tier")
     s.add_argument("--abstract", action="store_true"); s.set_defaults(fn=cmd_papers)
-    s = sub.add_parser("lit"); s.add_argument("mode", choices=["search", "verify"]); s.add_argument("query", nargs="+")
+    s = sub.add_parser("lit"); s.add_argument("mode", choices=["search", "verify", "local"]); s.add_argument("query", nargs="+")
     s.add_argument("--top", type=int, default=10); s.set_defaults(fn=cmd_lit)
     s = sub.add_parser("lens"); s.add_argument("words", nargs="+"); s.set_defaults(fn=cmd_lens)
     s = sub.add_parser("sync"); s.add_argument("-m", "--message"); s.add_argument("--dry-run", action="store_true")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stand-in for `codex exec`, steered by MOCK_CODEX: ok · badreview (first answer breaks the review
+"""Stand-in for `codex exec`, steered by MOCK_CODEX: ok · badreview / badcheck (first answer breaks the
 format, the resumed answer fixes it) · fail.  Writes the final answer to --output-last-message."""
 import json
 import os
@@ -18,8 +18,9 @@ if argv[:1] == ["--version"]:
 prompt = sys.stdin.read()
 out = argv[argv.index("--output-last-message") + 1]
 resumed = "resume" in argv
-GOOD = ("# R001 审稿\n\n## 值得做的地方\n- 问题抓得准\n\n## 意见\n"
-        "### R1 [事实错误] 数据集A 没有 test 划分\n- 依据：ls /data/A 只有 train/val\n- 建议：用 val 做测试\n")
+GOOD = ("# R001 审稿\n\n## 值得做的地方\n- 问题抓得准\n\n## 逐卡核实\n| 卡片 | 方案里的说法 | 核实 | 依据 |\n"
+        "|---|---|---|---|\n| E1 | nnU-Net 默认流程 | ✓ | Isensee 2021 第 3 节 |\n\n## 意见\n"
+        "### R1 [事实错误] 数据集A 没有 test 划分\n- 依据：ls /data/A 只有 train/val\n- 建议怎么改：用 val 做测试\n")
 BAD = "# R001 审稿\n\n## 意见\n### R1 [病人隔离] 必须按病人划分\n- 建议：弃用数据集A\n"
 print(json.dumps({"type": "thread.started", "thread_id": "th-1"}))
 if mode == "fail":
@@ -30,7 +31,10 @@ if "审方案" in prompt or resumed:
 elif "检索" in prompt:
     text = "# 检索结果\n\n| 论文 | 年份 |\n|---|---|\n| A | 2025 |\n"
 else:
-    text = "# 核对\n\n## O1\n- **数字**：✓\n"
+    good_check = ("# 核对\n\n## O1\n- **数字**：✓ 与 per_group.csv 一致\n- **可能是 bug**：没发现，查了标签映射\n"
+                  "- **说法**：基本在证据内\n- **一句话**：数字对\n")
+    bad_check = "# 核对\n\n## O1\n- **数字**：?\n- **可能是 bug**：没发现\n- **说法**：可以\n"
+    text = bad_check if (mode == "badcheck" and not resumed) else good_check
 with open(out, "w", encoding="utf-8") as fh:
     fh.write(text)
 print(json.dumps({"type": "turn.completed"}))

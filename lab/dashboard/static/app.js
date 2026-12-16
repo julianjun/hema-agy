@@ -49,9 +49,9 @@ function md(src) {
   let out = [], i = 0;
   while (i < lines.length) {
     let l = lines[i];
-    if (/^```/.test(l)) {
-      const buf = []; i++;
-      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+    if (/^\s*```/.test(l)) {
+      const pad = l.match(/^\s*/)[0].length; const buf = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { const t = lines[i++]; buf.push(t.slice(Math.min(pad, t.match(/^\s*/)[0].length))); }
       i++;
       const id = "c" + Math.random().toString(36).slice(2);
       out.push('<pre><button class="mini copy" data-copy="' + id + '">复制</button><code id="' + id + '">' + esc(buf.join("\n")) + "</code></pre>");
@@ -69,7 +69,7 @@ function md(src) {
     if (/^\s*>/.test(l)) { const buf = []; while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, "")); out.push("<blockquote>" + md(buf.join("\n")) + "</blockquote>"); continue; }
     if (/^\s*([-*]|\d+[.)])\s+/.test(l)) {
       const ordered = /^\s*\d/.test(l); const buf = [];
-      while (i < lines.length && (/^\s*([-*]|\d+[.)])\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && buf.length))) {
+      while (i < lines.length && !/^\s*```/.test(lines[i]) && (/^\s*([-*]|\d+[.)])\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && buf.length))) {
         if (/^\s*([-*]|\d+[.)])\s+/.test(lines[i]) && !/^\s{2,}/.test(lines[i])) buf.push(lines[i].replace(/^\s*([-*]|\d+[.)])\s+/, ""));
         else buf[buf.length - 1] += "<br>" + inline(lines[i].trim().replace(/^([-*]|\d+[.)])\s+/, "· "));
         i++;
@@ -98,8 +98,11 @@ function whoBadge(w) { return '<span class="who ' + esc(w) + '">' + esc(WHO[w] |
 function sayBox(st) {
   if (!st.say) return "";
   const where = st.who === "gemini" ? "在 agy 里说" : st.who === "codex" ? "在 codex 里说" : "";
-  return '<div class="say"><span class="where">' + where + '</span><span class="txt">「' + esc(st.say) + '」</span><button class="mini" data-say="' + esc(st.say) + '">复制</button></div>';
+  const deep = st.deep ? '<div class="muted small">这一步用 Neon high：<code>./bin/lab open gemini --deep</code></div>' : "";
+  return '<div class="say"><span class="where">' + where + '</span><span class="txt">「' + esc(st.say) + '」</span><button class="mini" data-say="' + esc(st.say) + '">复制</button></div>' + deep;
 }
+const JUDGE = { pushback: ["挑刺，坚持原说法", ""], keep: ["对方说得对，但点仍成立", "ok"], wrong: ["我错了，已改", "bad"], agree: ["无异议", "ok"] };
+function judgePill(kind, text) { const j = JUDGE[kind]; return j ? '<span class="pill ' + j[1] + '">Gemini：' + j[0] + "</span>" : (text ? '<span class="pill">' + esc(text) + "</span>" : ""); }
 
 /* ── header ── */
 function header(o) {
@@ -141,7 +144,7 @@ async function viewHome() {
   for (const r of o.recent) {
     const chk = r.check === "✓" ? '<span class="pill ok">数字已核对</span>' : r.check === "✗" ? '<span class="pill bad">数字有误</span>' : '<span class="pill">未核对</span>';
     const pk = r.picked === "star" ? '<span class="pill star">⭐ 你留下了</span>' : r.picked === "keep" ? '<span class="pill">📎 留档</span>' : r.picked === "drop" ? '<span class="pill">🗑</span>' : "";
-    h += '<div class="list-item"><a href="#/round/' + r.round + '">' + r.round + " " + r.id + "</a> " + esc(r.title) + " " + chk + pk + "</div>";
+    h += '<div class="list-item"><a href="#/round/' + r.round + '">' + r.round + " " + r.id + "</a> " + esc(r.title) + " " + chk + (r.reply ? judgePill(r.reply) : "") + pk + "</div>";
   }
   h += "</div>";
   h += '<div class="card"><h2>⭐ 线索库</h2>';
@@ -197,7 +200,11 @@ async function viewRound(rid) {
     else if (!r.trashed) h += '<div class="decide">' + ids.map((d) => '<button data-pick="' + d + '">选 ' + d + "</button>").join("") + '<input type="text" id="picknote" placeholder="补充一句（可不填）"></div>';
     h += "</div>";
   }
-  if (r.search) h += "<details><summary>Codex 的检索结果（参考）</summary>" + md(r.search) + "</details>";
+  if (r.search) {
+    const rc = r.recall;
+    const rtxt = rc ? " · 召回 " + rc.found.length + "/" + rc.total + (rc.missed.length ? "（没搜到：" + rc.missed.join("；") + "）" : "") : "";
+    h += "<details><summary>Codex 的检索结果（参考）" + esc(rtxt) + "</summary>" + md(r.search) + "</details>";
+  }
 
   if (r.plan) {
     const p = r.plan, lint = r.lint || { cards: {}, warnings: [] };
@@ -232,13 +239,15 @@ async function viewRound(rid) {
     }
     if (!r.trashed && p.cards.length) h += '<div style="margin:6px 0 18px"><button class="primary" id="savedec">保存我的决定</button> <span class="muted small">可以只批准一部分，批准的会先跑。</span></div>';
     if (p.total) h += '<div class="card"><h3>本轮合计</h3>' + md(p.total) + (lint.hours ? '<div class="muted small">按卡片估计约 ' + lint.hours + " 小时</div>" : "") + "</div>";
+    if (p.read) h += "<details><summary>Gemini 亲自读过的原文</summary>" + md(p.read) + "</details>";
     if (p.lines) h += '<div class="card"><h3>和线索库的关系</h3>' + md(p.lines) + "</div>";
-    if (p.response) h += "<details><summary>Gemini 对审稿的逐条判断</summary>" + md(p.response) + "</details>";
+    if (p.response) h += "<details" + (p.version >= 2 ? " open" : "") + "><summary>Gemini 对审稿的逐条判断（第二版就是终版）</summary>" + md(p.response) + "</details>";
   }
   if (r.review) {
     const rv = r.review;
     h += "<details" + (r.plan && r.plan.version < 2 ? " open" : "") + "><summary>Codex 的审稿（" + rv.objections.filter((o) => o.blocking).length + " 条会拦住，" + rv.objections.filter((o) => !o.blocking).length + " 条建议）</summary><div class=\"card\">";
     if (rv.strengths) h += "<h3>值得做的地方</h3>" + md(rv.strengths);
+    if (rv.verify) h += "<h3>逐卡核实（Codex 查了 Gemini 说的哪些事实）</h3>" + md(rv.verify);
     for (const o of rv.objections) h += '<div class="objection' + (o.blocking ? " block" : "") + '"><span class="tag' + (o.blocking ? " block" : "") + '">' + esc(o.type) + "</span><b>" + esc(o.id + " " + o.title) + "</b>" + md(o.text) + "</div>";
     if (rv.limits) h += "<h3>记为局限，不拦</h3>" + md(rv.limits);
     if (rv.facts) h += "<h3>顺手核实的事实</h3>" + md(rv.facts);
@@ -251,7 +260,14 @@ async function viewRound(rid) {
     h += "<h2>结果（Codex 只记事实）</h2>";
     for (const e of resIds) {
       const x = r.results[e];
-      h += '<div class="exp"><div class="exp-head"><span class="id">' + e + '</span><span class="t">' + esc(x.title) + '</span><span class="pill ' + (x.state.startsWith("完成") ? "ok" : x.state.startsWith("停下") ? "bad" : "") + '">' + esc(x.state || "未写状态") + '</span></div><div class="exp-body">' + md(x.text) + "</div></div>";
+      h += '<div class="exp"><div class="exp-head"><span class="id">' + e + '</span><span class="t">' + esc(x.title) + '</span><span class="pill ' + (x.state.startsWith("完成") ? "ok" : x.state.startsWith("停下") ? "bad" : "") + '">' + esc(x.state || "未写状态") + '</span></div><div class="exp-body">' + md(x.text);
+      const past = (r.answers || {})[e] || [];
+      for (const a of past) h += '<div class="answer"><b>你的回答</b>（' + esc(a.at) + "）：" + esc(a.answer) + "</div>";
+      if (x.state.startsWith("停下") && !r.trashed) {
+        h += '<div class="ask-box"><div class="small"><b>Codex 停下这一项问你。</b>拿不准就复制上面「可以发给 Gemini 的话」去 agy 问问，再在这里回答（其他已批准的实验照常在跑）。</div>' +
+          '<textarea id="ans-' + e + '" placeholder="你的回答，例如：用 B 数据集的官方划分，局限里写一句就行"></textarea><button class="primary" data-answer="' + e + '">回答 Codex</button></div>';
+      }
+      h += "</div></div>";
     }
   }
   if (r.runs && r.runs.length) {
@@ -260,15 +276,26 @@ async function viewRound(rid) {
     h += "</table></div></details>";
   }
   if (r.observations) {
-    h += '<h2>Gemini 看到的意外 <span class="muted small">左边是 Gemini 写的，右边是 Codex 的核对（只标注，不删）</span></h2>';
+    h += '<h2>Gemini 看到的意外 <span class="muted small">① Gemini 原始观察 → ② Codex 核对（只标注，不删）→ ③ Gemini 怎么看 Codex 的核对</span></h2>';
+    const rp = r.reply || { items: {} };
+    const note = rp.note || r.obs_note || "";
+    if (note) h += '<div class="card hl"><h3>Gemini 给你的话' + (rp.note ? "（看过核对之后）" : "") + "</h3>" + md(note) + "</div>";
+    for (const n of r.obs_notes || []) h += '<div class="problems">' + esc(n) + "</div>";
     if (!r.observations.length) h += '<div class="card">' + md(r.nothing || "这一轮没发现特别的。") + "</div>";
     for (const o of r.observations) {
       const chk = (r.check || {})[o.id];
+      const rep = rp.items[o.id];
       const pk = (r.picked || {})[o.id];
-      h += '<div class="exp"><div class="exp-head"><span class="id">' + o.id + '</span><span class="t">' + esc(o.title) + "</span>" + (o.sure ? '<span class="pill">把握：' + esc(o.sure) + "</span>" : "") + (pk ? '<span class="pill ' + (pk.level === "star" ? "star" : "") + '">' + { star: "⭐ 值得关注", keep: "📎 留档", drop: "🗑 不要" }[pk.level] + "</span>" : "") + "</div>";
-      h += '<div class="obs"><div class="g">' + md(o.text) + '</div><div class="c"><h4>Codex 核对</h4>' + (chk ? md(chk.text) : '<div class="muted">还没核对</div>') + "</div></div>";
+      const chkPill = !chk ? '<span class="pill">未核对</span>' : chk.mark === "✓" ? '<span class="pill ok">数字 ✓</span>' : chk.mark === "✗" ? '<span class="pill bad">数字 ✗</span>' : '<span class="pill">数字 ?</span>';
+      h += '<div class="exp"><div class="exp-head"><span class="id">' + o.id + '</span><span class="t">' + esc(o.title) + "</span>" + chkPill + (rep ? judgePill(rep.kind, rep.judgment) : "") +
+        '<span class="pill">把握：' + esc(o.sure || "?") + (rep && rep.sure && rep.sure !== o.sure ? " → " + esc(rep.sure) : "") + "</span>" +
+        (pk ? '<span class="pill ' + (pk.level === "star" ? "star" : "") + '">' + { star: "⭐ 值得关注", keep: "📎 留档", drop: "🗑 不要" }[pk.level] + "</span>" : "") + "</div>";
+      if (rep && rep.now) h += '<div class="final"><b>核对之后的说法：</b>' + esc(rep.now) + "</div>";
+      h += '<div class="obs"><div class="g"><h4>① Gemini 原始观察</h4>' + md(o.text) + '</div><div class="c"><h4>② Codex 核对</h4>' + (chk ? (chk.one ? '<div class="small"><b>' + esc(chk.one) + "</b></div>" : "") + md(chk.text) : '<div class="muted">还没核对</div>') + "</div></div>";
+      if (rep) h += '<div class="reply"><h4>③ Gemini 怎么看这份核对</h4>' + md(rep.text) + "</div>";
       if (!r.trashed && !o.title.includes("回收站")) {
-        h += '<div class="curate"><button data-keep="star" data-obs="' + o.id + '">⭐ 值得关注</button><button data-keep="keep" data-obs="' + o.id + '">📎 留档</button><button data-keep="drop" data-obs="' + o.id + '">🗑 不要</button><input type="text" id="why-' + o.id + '" placeholder="为什么留（可不填，写了以后的 AI 能懂你的眼光）" value="' + esc(pk ? pk.why : "") + '"></div>';
+        h += '<div class="curate"><button data-keep="star" data-obs="' + o.id + '">⭐ 值得关注</button><button data-keep="keep" data-obs="' + o.id + '">📎 留档</button><button data-keep="drop" data-obs="' + o.id + '">🗑 不要</button><input type="text" id="why-' + o.id + '" placeholder="为什么留（可不填，写了以后的 AI 能懂你的眼光）" value="' + esc(pk ? pk.why : "") + '">' +
+          (pk && pk.level !== "drop" ? '<button data-dig="' + esc(pk.id) + '">沿这条深挖 → 开新一轮</button>' : "") + "</div>";
       }
       h += "</div>";
     }
@@ -302,10 +329,25 @@ function bindRound(r) {
     if (why === null) return;
     await post("/api/trash", { round: rid, exp: b.dataset.trashExp, why }); toast("已放进回收站"); refresh();
   });
+  document.querySelectorAll("[data-answer]").forEach((b) => b.onclick = async () => {
+    const answer = ($("#ans-" + b.dataset.answer) || {}).value || "";
+    if (!answer.trim()) return toast("先写你的回答");
+    await post("/api/answer", { round: rid, exp: b.dataset.answer, answer }); toast("已记下，Codex 会接着跑"); refresh();
+  });
+  bindDig();
   const tr = $("#trashround");
   if (tr) tr.onclick = async () => { const why = prompt("为什么把整轮 " + rid + " 放进回收站？"); if (why === null) return; await post("/api/trash", { round: rid, why }); toast("已放进回收站"); location.hash = "#/"; };
   const rs = $("#restoreround");
   if (rs) rs.onclick = async () => { await post("/api/restore", { round: rid }); toast("已恢复"); refresh(); };
+}
+
+function bindDig() {
+  document.querySelectorAll("[data-dig]").forEach((b) => b.onclick = async () => {
+    const words = prompt("沿 " + b.dataset.dig + " 深挖：用一句话说你想弄清什么（会原话交给 Gemini，它会先读这条线索的来龙去脉）");
+    if (!words || !words.trim()) return;
+    const r = await post("/api/new", { words, from: b.dataset.dig });
+    toast("已开 " + r.round); location.hash = "#/round/" + r.round;
+  });
 }
 
 /* ── lines ── */
@@ -318,10 +360,11 @@ async function viewLines() {
     const xs = all.filter((l) => l.level === lv);
     h += '<div class="card"><h2>' + title + "</h2>";
     if (!xs.length) h += '<div class="empty">暂无</div>';
-    for (const l of xs) h += '<div class="list-item"><b>' + esc(l.id) + "</b> " + esc(l.title) + ' <a class="small" href="#/round/' + l.round + '">' + l.round + " " + l.obs + "</a>" + (l.check === "✓" ? '<span class="pill ok">数字已核对</span>' : l.check === "✗" ? '<span class="pill bad">数字有误</span>' : "") + (l.why ? '<div class="muted small">你的理由：' + esc(l.why) + "</div>" : "") + (l.note ? '<div class="small" style="color:var(--bad)">' + esc(l.note) + "</div>" : "") + "</div>";
+    for (const l of xs) h += '<div class="list-item"><b>' + esc(l.id) + "</b> " + esc(l.title) + ' <a class="small" href="#/round/' + l.round + '">' + l.round + " " + l.obs + "</a>" + (l.check === "✓" ? '<span class="pill ok">数字已核对</span>' : l.check === "✗" ? '<span class="pill bad">数字有误</span>' : "") + ' <button class="mini" data-dig="' + esc(l.id) + '">沿这条深挖</button>' + (l.why ? '<div class="muted small">你的理由：' + esc(l.why) + "</div>" : "") + (l.note ? '<div class="small" style="color:var(--bad)">' + esc(l.note) + "</div>" : "") + '<div class="muted small">来龙去脉：research/leads/' + esc(l.id) + ".md</div></div>";
     h += "</div>";
   }
   $("#main").innerHTML = h;
+  bindDig();
 }
 
 /* ── datasets ── */

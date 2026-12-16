@@ -157,3 +157,11 @@ details > summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
   .obs { grid-template-columns: 1fr; }
   .obs .c { border-left: 0; border-top: 1px solid #e1efe8; }
 }
+
+.answer { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--you); background: var(--you-bg); border-radius: 6px; font-size: 14px; }
+.ask-box { margin-top: 10px; padding: 10px; border: 1px dashed var(--bad); border-radius: 8px; background: #fffafa; }
+.ask-box textarea { width: 100%; min-height: 64px; margin: 6px 0; }
+.final { margin: 8px 16px 0; padding: 8px 10px; background: var(--gemini-bg); border-radius: 6px; font-size: 14px; }
+.obs .g h4 { margin: 0 0 6px; font-size: 13px; color: var(--gemini); }
+.reply { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); border-left: 3px solid var(--gemini); background: #faf9ff; font-size: 14px; }
+.reply h4 { margin: 0 0 6px; font-size: 13px; color: var(--gemini); }

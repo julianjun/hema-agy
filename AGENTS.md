@@ -16,17 +16,18 @@
 
 ## 一轮怎么走（文件都在 `research/rounds/R00x/`）
 
-1. 研究员说一句话 → `lab new "原话"` 记下 `ask.md`（逐字，不改写）。
-2. **Gemini** 用技能 `lab-plan`：话太模糊就先给 2–4 个方向（`directions.md`）等研究员选；明确就出 `plan.md`（实验卡）。大量检索写成 `search_brief.md` 交给 Codex（`lab ask codex search R00x`）。
-3. **Codex** 用 `lab-review` 审一次 → `review.md`。会拦住方案的意见最多 3 条，只能是：硬线 / 事实错误 / 跑不通 / 超预算 / 偏离原话。
-4. **Gemini** 逐条判断（挑刺 / 对方对但我的点仍成立 / 我错了）→ 第二版就是终版。还谈不拢的写进「还没谈拢」，附一段研究员能复制去问别的 AI 的话。**两边最多来回两轮。**
+1. 研究员说一句话 → `lab new "原话"` 记下 `ask.md`（逐字，不改写）。点名沿某条线索深挖时是 `lab new "原话" --from L3`。
+2. **Gemini** 用技能 `lab-plan`：话太模糊就先给 2–4 个方向（`directions.md`）等研究员选；明确就出 `plan.md`（实验卡）。要查文献时：自己先看一眼，写 `search_brief.md`（`lab` 检查，不合格不让交），用 `lab recall` 登记几篇“应该能搜到”的（Codex 看不到，搜完自动对照），再 `lab ask codex search R00x`。读回来的分诊表，关键原文自己读，记在「我亲自读过」。
+3. **Codex** 用 `lab-review` 审一次 → `review.md`：先**逐卡核实**事实（参照论文到底怎么做、数据有多少、预期量级），会拦住方案的意见最多 3 条，只能是：硬线 / 事实错误 / 跑不通 / 超预算 / 偏离原话；每条给改法。
+4. **Gemini** 逐条判断（挑刺 / 对方对但我的点仍成立 / 我错了），再判断 Codex 的改法（采纳 / 改良后采纳 / 不采纳）→ 第二版就是终版。每条都要回应（`lab` 检查）。还谈不拢的写进「还没谈拢」，附一段研究员能复制去问别的 AI 的话。**两边最多来回两轮。**
 5. **研究员**在看板上逐项批准。没批准的不跑。标“没看懂”的由 Gemini 讲解。
-6. **Codex** 用 `lab-run`：只跑已批准的，一律通过 `lab run`；结果写进 `results.md`，**只记事实**。某项有问题就停下那一项问研究员，其他照跑。
+6. **Codex** 用 `lab-run`：只跑已批准的，一律通过 `lab run`；结果写进 `results.md`，**只记事实**。方案里的小事实错误自己改对并记下；会改变实验意思的就停下那一项问研究员（附一段能直接问 Gemini 的话），研究员在看板上回答，其他照跑。
 7. **Gemini** 用 `lab-results`：先看结果和诊断材料，独立写 `observations.md`（这时看不到 Codex 的任何评价，是故意的）。
-8. **Codex** 用 `lab-check`：核对每条观察的数字、是不是 bug、说法有没有超出证据 → `check.md`。只标注，不删除。
-9. **研究员**挑线索：⭐ 值得关注 / 📎 留档 / 🗑 不要，可以写为什么。
+8. **Codex** 用 `lab-check`：核对每条观察的数字、是不是 bug、说法有没有超出证据 → `check.md`。只标注，不删除；标 ? 必须写理由。
+9. **Gemini** 回应核对一次 → `reply.md`（同样三种判断，原观察不删）。
+10. **研究员**看三方（原观察 / Codex 核对 / Gemini 的回应）挑线索：⭐ 值得关注 / 📎 留档 / 🗑 不要，可以写为什么。留下的线索自动生成来龙去脉 `research/leads/L3.md`。
 
-阶段收尾运行 `./bin/lab sync -m "R00x 说明"`，把文字记录推到 GitHub（研究员会导入 Gemini 网页版讲解和头脑风暴）。
+听到「按 lab-xxx 技能……」：打开 `.agents/skills/lab-xxx/SKILL.md` 照做（就算你的技能列表里没有它）。阶段收尾运行 `./bin/lab sync -m "R00x 说明"`，把文字记录推到 GitHub（研究员会导入 Gemini 网页版讲解和头脑风暴）。
 
 ## 底线（碰了就停下问研究员）
 
@@ -35,7 +36,7 @@
 - 跑之前先写预期（实验卡的「正常应该看到」「看到什么算意外」），没写不跑。
 - 没批准的实验不跑。不自己加实验、砍实验、换数据集、大幅删数据。
 - 不删除、不移动原始数据和权重。原始数据、医学图像（包括样例拼图）、权重和密钥不进 git。图表只放 `research/**/charts/`。
-- 审批、挑线索、回收站、数据集“适合做什么”的判断只归研究员（`lab` 会拒绝助手）。不要绕过。
+- 审批、回答停下的问题、挑线索、回收站、数据集“适合做什么”的判断只归研究员（`lab` 会拒绝助手）。不要绕过。
 - 不开后台循环、不设定时任务。每一段都由研究员启动。
 
 ## 分寸（详见 `guides/rigor.md`）
@@ -45,7 +46,8 @@
 ## 别人的论文和我们的旧结论
 
 - 论文的想法、方法、动机、局限、实验做法都可以借；**报告的数值只作参考**：大厂、有代码、oral/spotlight 的相对可信，其余都要打折。不能把别人的结果当成我们跑过的（`guides/reading.md`）。
-- `research/LINES.md`（线索库）是研究员挑过的发现，**只是备查**。设计新实验先独立构思，初稿写完再对照；只有研究员点名才沿着某条深挖。回收站里的东西一律不参考。
+- `research/LINES.md`（线索库）是研究员挑过的发现，**只是备查**。设计新实验先独立构思，初稿写完再对照；只有研究员点名（`ask.md` 里 `from: L3`）才沿着某条深挖，这时先读 `research/leads/L3.md` 弄清当时怎么做的。回收站里的东西一律不参考。
+- 往轮的 `results.md` 是事实，可以用来定预期（写明出处和种子数）；往轮的观察和解释不当前提。
 
 ## 文件放哪
 
@@ -56,13 +58,13 @@
 | 配置 | `configs/` | 是 |
 | 每次运行的全部输出（日志、权重、预测、样例图） | `runs/R00x/E1/<时间>/`（`lab run` 自动建，代码里用环境变量 `LAB_RUN_DIR`） | 否 |
 | 原始数据 | 服务器原位置，或 `data/` 软链 | 否 |
-| 研究记录 | `research/` | 是 |
+| 研究记录（含线索的来龙去脉 `research/leads/`，由 `lab` 生成） | `research/` | 是 |
 
 别的地方不要新建文件。临时文件放 `runs/` 或 `/tmp`。
 
 ## 技能（`.agents/skills/`，两个助手都能看到；名字里写明谁用）
 
-`lab-plan`（Gemini）· `lab-review`（Codex）· `lab-search`（Codex）· `lab-run`（Codex）· `lab-results`（Gemini）· `lab-check`（Codex）· `lab-data`（Codex 整理，Gemini 看图）· `lab-idea`（Gemini 主笔，Codex 查撞车）。
+`lab-plan`（Gemini）· `lab-review`（Codex）· `lab-search`（Codex）· `lab-run`（Codex）· `lab-results`（Gemini，含回应核对）· `lab-check`（Codex）· `lab-data`（Codex 整理，Gemini 看图）· `lab-idea`（Gemini 主笔，Codex 查撞车：`lab ask codex search I00x`）。
 
 ## 给 Codex 的额外规矩
 

@@ -7,6 +7,19 @@ from lab.core import LabError, read_jsonl, read_md, read_text, write_json
 from tests._util import PLAN, ProjectCase
 from tests.test_rounds import RESULTS
 
+BRIEF = """# R001 检索任务
+## 这次检索要支撑什么决定
+E1 按什么分组、和谁比
+## 要回答的问题
+- Q1 同行怎么按目标大小分组报告分割结果？（深度：要实验设置）
+## 我已经知道的
+- nnU-Net（读过原文）
+## 方向
+- 本领域：small lesion segmentation
+- 相邻领域：small object detection（自然图像）
+- 别的领域：class imbalance / long tail in statistics
+"""
+
 MOCKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mocks")
 
 
@@ -138,7 +151,7 @@ class CodexTest(BridgeCase):
 
     def test_search_uses_search_model_and_network(self):
         os.environ["MOCK_CODEX"] = "ok"
-        self.write("research/rounds/R001/search_brief.md", "# 检索任务\n- 小目标分割\n")
+        self.write("research/rounds/R001/search_brief.md", BRIEF)
         res = ask.ask_codex(self.p, "search", "R001")
         self.assertEqual(res["status"], "ok")
         argv = self.argv_log("codex")[-1]

@@ -6,16 +6,18 @@ assistants, plus a few JSON files written only by `lab` itself:
   ask.md            the researcher's words, verbatim (lab new)
   directions.md     Gemini: 2–4 directions when the ask is vague (optional)
   choice.json       which direction the researcher picked (dashboard / lab pick)
-  search_brief.md   Gemini: what Codex should look for (optional)
+  search_brief.md   Gemini: what Codex should look for (optional; `lab check` lints it)
   search.md         Codex: literature + practice search (optional)
   plan.md           Gemini: experiment cards (version 1, then at most version 2)
   plan.v1.md        snapshot of the version Codex reviewed (lab ask codex review)
   review.md         Codex: review of version 1
   approval.json     the researcher's decision per experiment (human only)
   explain.md        Gemini: plain explanations for cards marked "没看懂"
+  answers.json      the researcher's answers to Codex's stop-and-ask questions (human only)
   results.md        Codex: facts only, per approved experiment
   observations.md   Gemini: surprises and leads, written before seeing any critique
   check.md          Codex: numbers/bug check of each observation (annotates, never deletes)
+  reply.md          Gemini: one reply to the check (concede / keep / push back), then it stops
   trash.json        experiments the researcher binned (lab trash R003 E2)
 """
 from __future__ import annotations
@@ -78,6 +80,7 @@ def parse_plan(text: str) -> Dict[str, Any]:
         "response": named_section(body, r"对审稿的回应"),
         "disputes": named_section(body, r"还没谈拢"),
         "lines": named_section(body, r"和线索库的关系|连起来看"),
+        "read": named_section(body, r"我亲自读过"),
         "body": body,
     }
 
@@ -134,6 +137,10 @@ def lint_plan(p: P, rid: str, plan: Optional[Dict[str, Any]] = None) -> Dict[str
         warnings.append("这一轮有 %d 个实验，超过建议的 %d 个。太多你会看不过来。" % (len(plan["cards"]), limit))
     if plan["version"] > 2:
         warnings.append("方案已经是第 %d 版：两边最多来回两轮，请直接拍板。" % plan["version"])
+    if (d / "search.md").is_file() and not plan["read"].strip():
+        warnings.append("有 Codex 的检索结果，但方案里没写「我亲自读过」：Gemini 至少要亲自读 2–5 篇关键原文的方法和实验部分。")
+    if (d / "review.md").is_file():
+        warnings += lint_response(plan, parse_review(read_text(d / "review.md")))
     total = 0.0
     known = True
     for c in plan["cards"]:
@@ -182,7 +189,16 @@ def parse_review(text: str) -> Dict[str, Any]:
             "strengths": named_section(body, r"值得做的地方"),
             "limits": named_section(body, r"记为局限"),
             "facts": named_section(body, r"顺手核实|核实的事实"),
+            "verify": named_section(body, r"逐卡核实"),
             "plan_version": _int(meta.get("plan_version"), 1), "body": body}
+
+
+NO_REPLY_TYPES = ("局限", "理想条件")
+
+
+def needs_response(review: Optional[Dict[str, Any]]) -> bool:
+    """Gemini answers every objection except plain limitations (those go straight into the card)."""
+    return bool(review) and any(o["type"] not in NO_REPLY_TYPES for o in review["objections"])
 
 
 def lint_review(p: P, text: str) -> List[str]:
@@ -191,6 +207,8 @@ def lint_review(p: P, text: str) -> List[str]:
     probs = []
     if not r["strengths"].strip():
         probs.append("先写「值得做的地方」：这个方案好在哪里。")
+    if not r["verify"].strip():
+        probs.append("写「逐卡核实」：把方案里能核实的说法（论文怎么做的、数据集有多少、预期的量级）逐条核实，标 ✓ / ✗ / ?。")
     blocking = [o for o in r["objections"] if o["blocking"]]
     limit = int(cfg["rounds"]["max_blocking_objections"])
     if len(blocking) > limit:
@@ -202,6 +220,51 @@ def lint_review(p: P, text: str) -> List[str]:
             probs.append("%s 会拦住方案，必须写「依据」（文件、命令输出、链接或论文）。" % o["id"])
         if o["type"] == "同行常做" and not re.search(r"https?://|arxiv|doi|\d{4}", o["text"], re.I):
             probs.append("%s 说同行常做，要举出一篇同行论文。" % o["id"])
+    return probs
+
+
+JUDGMENTS = (("挑刺", "pushback"), ("仍成立", "keep"), ("我的点", "keep"), ("我错了", "wrong"), ("无异议", "agree"),
+             ("同意", "agree"))
+
+
+def judgment_of(text: str) -> str:
+    for word, kind in JUDGMENTS:
+        if word in (text or ""):
+            return kind
+    return ""
+
+
+def balance_note(kinds: List[str], what: str) -> str:
+    """Say it out loud when one side simply gave in, or simply dug in: the researcher should look."""
+    real = [k for k in kinds if k in ("pushback", "keep", "wrong")]
+    if len(real) < 2:
+        return ""
+    if all(k == "wrong" for k in real):
+        return "Gemini 对%s全部认错（%d 条）。如果有的只是 Codex 过度严谨，可能让掉了该坚持的东西，值得你看一眼。" % (what, len(real))
+    if all(k == "pushback" for k in real):
+        return "Gemini 把%s全部当成挑刺驳回了（%d 条）。看看有没有其实说对了的。" % (what, len(real))
+    return ""
+
+
+def lint_response(plan: Dict[str, Any], review: Optional[Dict[str, Any]]) -> List[str]:
+    """Version 2 must answer every objection, one way or another."""
+    if not review or plan["version"] < 2:
+        return []
+    probs = []
+    resp = plan["response"]
+    kinds = []
+    for o in review["objections"]:
+        if o["type"] in NO_REPLY_TYPES:
+            continue
+        row = next((ln for ln in resp.splitlines() if re.search(r"(^|[^\w])%s([^\d]|$)" % o["id"], ln)), "")
+        if not row:
+            probs.append("「对审稿的回应」漏了 %s（%s）：每条都要写判断和理由。" % (o["id"], short(o["title"], 30)))
+            continue
+        cells = [c.strip() for c in row.strip().strip("|").split("|")] if row.strip().startswith("|") else []
+        kinds.append(judgment_of(cells[1] if len(cells) > 1 else row))
+    note = balance_note(kinds, "审稿意见")
+    if note:
+        probs.append(note)
     return probs
 
 
@@ -233,7 +296,8 @@ def parse_observations(text: str) -> Dict[str, Any]:
         exps = sorted(set(re.findall(r"\bE\d+\b", next((v for k, v in f.items() if k.startswith("涉及")), "") or sec)))
         sure = next((v for k, v in f.items() if k.startswith("把握")), "")
         obs.append({"id": oid, "title": title, "fields": f, "text": sec, "exps": exps, "sure": sure})
-    return {"meta": meta, "items": obs, "nothing": named_section(body, r"没发现|这轮没有"), "body": body}
+    return {"meta": meta, "items": obs, "nothing": named_section(body, r"没发现|这轮没有"),
+            "note": named_section(body, r"给研究员的话"), "body": body}
 
 
 def parse_check(text: str) -> Dict[str, Dict[str, Any]]:
@@ -244,9 +308,61 @@ def parse_check(text: str) -> Dict[str, Dict[str, Any]]:
         nums = next((v for k, v in f.items() if k.startswith("数字")), "")
         bug = next((v for k, v in f.items() if k.startswith("可能是") or "bug" in k.lower()), "")
         claim = next((v for k, v in f.items() if k.startswith("说法")), "")
+        one = next((v for k, v in f.items() if k.startswith("一句话")), "")
         mark = "✗" if "✗" in nums else ("✓" if "✓" in nums else "?")
-        out[oid] = {"numbers": nums, "bug": bug, "claim": claim, "mark": mark, "text": sec}
+        out[oid] = {"numbers": nums, "bug": bug, "claim": claim, "one": one, "mark": mark, "text": sec}
     return out
+
+
+def lint_check(obs: Dict[str, Any], checks: Dict[str, Dict[str, Any]]) -> List[str]:
+    probs = []
+    for o in obs["items"]:
+        if "回收站" in o["title"]:
+            continue
+        c = checks.get(o["id"])
+        if not c:
+            probs.append("核对漏了 %s。" % o["id"])
+            continue
+        for label, value in (("数字", c["numbers"]), ("可能是 bug", c["bug"]), ("说法", c["claim"])):
+            v = (value or "").strip()
+            if not v:
+                probs.append("%s 缺「%s」。" % (o["id"], label))
+            elif "?" in v[:2] or "？" in v[:2]:
+                if len(re.sub(r"[?？\s（）()：:]", "", v)) < 6:
+                    probs.append("%s 的「%s」标了 ?，要写为什么查不了、要什么才能查。" % (o["id"], label))
+    return probs
+
+
+def parse_reply(text: str) -> Dict[str, Any]:
+    meta, body = _front(text)
+    out = {}
+    for oid, title, sec in sections(body, r"O\d+"):
+        f = fields(sec)
+        get = lambda pre: next((v for k, v in f.items() if k.startswith(pre)), "")  # noqa: E731
+        judge = get("判断")
+        out[oid] = {"judgment": judge, "kind": judgment_of(judge), "reply": get("回应"), "now": get("现在的说法"),
+                    "sure": get("现在的把握"), "next": get("下一步"), "text": sec}
+    return {"meta": meta, "items": out, "note": named_section(body, r"给研究员的话"), "body": body}
+
+
+def lint_reply(obs: Dict[str, Any], checks: Dict[str, Dict[str, Any]], reply: Dict[str, Any]) -> List[str]:
+    probs = []
+    kinds = []
+    for o in obs["items"]:
+        if o["id"] not in checks or "回收站" in o["title"]:
+            continue
+        r = reply["items"].get(o["id"])
+        if not r:
+            probs.append("回应漏了 %s。" % o["id"])
+            continue
+        if not r["kind"]:
+            probs.append("%s 的「判断」写成：挑刺 / 对方说得对但我的点仍成立 / 我错了 / 无异议。" % o["id"])
+        if checks[o["id"]]["mark"] != "✗":
+            kinds.append(r["kind"])
+    note = balance_note(kinds, "数字没错的那些核对意见")
+    if note:
+        probs.append(note)
+    return probs
 
 
 # ── approvals (human only) ─────────────────────────────────────────────────
@@ -311,6 +427,38 @@ def approved(p: P, rid: str) -> List[str]:
             if v.get("state") == "approved" and not v["changed"] and e not in binned]
 
 
+# ── answers to Codex's stop-and-ask questions (human only) ─────────────────
+
+def _qhash(question: str) -> str:
+    return hashlib.sha1(re.sub(r"\s+", " ", question or "").strip().encode("utf-8")).hexdigest()[:10]
+
+
+def load_answers(p: P, rid: str) -> Dict[str, List[Dict[str, Any]]]:
+    d = p.round_dir(rid, include_trash=True)
+    return read_json(d / "answers.json", {}) or {}
+
+
+def answered(p: P, rid: str, eid: str, question: str) -> bool:
+    rows = load_answers(p, rid).get(eid) or []
+    return bool(rows) and rows[-1].get("q") == _qhash(question)
+
+
+def answer(p: P, rid: str, eid: str, text: str, via: str) -> Dict[str, Any]:
+    """Called by the dashboard or by `lab answer` after require_human."""
+    rid, eid = norm_round(rid), norm_item(eid, "E")
+    d = p.round_dir(rid)
+    res = parse_results(read_text(d / "results.md")).get(eid)
+    if not res or not res["state"].startswith("停下问你"):
+        raise LabError("%s 现在没有在问你问题。" % eid)
+    if not (text or "").strip():
+        raise LabError("写上你的回答。")
+    all_ = load_answers(p, rid)
+    row = {"q": _qhash(res["question"]), "question": res["question"], "answer": text.strip(), "at": now(), "via": via}
+    all_.setdefault(eid, []).append(row)
+    write_json(d / "answers.json", all_)
+    return row
+
+
 # ── trash (human only) ─────────────────────────────────────────────────────
 
 def trashed_exps(p: P, rid: str) -> Dict[str, Any]:
@@ -361,7 +509,8 @@ def trash_exp(p: P, rid: str, eid: str, why: str) -> None:
     rid, eid = norm_round(rid), norm_item(eid, "E")
     d = p.round_dir(rid)
     moved: List[str] = []
-    for name, pattern in (("results.md", r"E\d+"), ("observations.md", r"O\d+"), ("check.md", r"O\d+")):
+    for name, pattern in (("results.md", r"E\d+"), ("observations.md", r"O\d+"), ("check.md", r"O\d+"),
+                          ("reply.md", r"O\d+")):
         path = d / name
         if not path.is_file():
             continue
@@ -372,7 +521,7 @@ def trash_exp(p: P, rid: str, eid: str, why: str) -> None:
             for o in parse_observations(text)["items"]:
                 if o["exps"] == [eid]:
                     obs_ids.add(o["id"])
-        if name == "check.md":
+        if name in ("check.md", "reply.md"):
             obs_ids = set(trashed_exps(p, rid).get(eid, {}).get("observations", []))
         new_body = body
         for sid, title, sec in sections(body, pattern):
@@ -399,6 +548,67 @@ def trash_exp(p: P, rid: str, eid: str, why: str) -> None:
     lines.mark_trashed(p, rid, eid, True)
 
 
+# ── search briefs (Gemini → Codex) and the hidden recall check ─────────────
+
+def lint_brief(text: str) -> Tuple[List[str], List[str]]:
+    """A brief Codex can search well from. Errors block `lab ask codex search`; warnings are advice."""
+    _, body = _front(text)
+    errors, warns = [], []
+    why = named_section(body, r"这次检索要支撑")
+    qs = named_section(body, r"要回答的问题")
+    routes = named_section(body, r"方向")
+    if not why.strip():
+        errors.append("写「这次检索要支撑什么决定」：查完要决定什么（Codex 靠它判断哪些细节要读深）")
+    if not re.search(r"^\s*[-*\d]", qs, re.M):
+        errors.append("写「要回答的问题」，一条一个，并注明要读多深（摘要就够 / 要实验设置 / 要附录和代码）")
+    elif not re.search(r"摘要|实验设置|附录|全文|代码", qs):
+        warns.append("「要回答的问题」没注明要读多深：Codex 会默认只看摘要")
+    for label in ("相邻", "别的领域"):
+        m = re.search(r"%s[^：:\n]*[：:]\s*(\S.*)$" % label, routes, re.M)
+        if not m or re.fullmatch(r"[（(]?…*[)）]?|无|没有", m.group(1).strip()):
+            errors.append("「方向」里「%s」那一路要写具体的说法或关键词（别只盯着本领域）" % label)
+    if not named_section(body, r"我已经知道").strip():
+        warns.append("没写「我已经知道的」：Codex 会重复找你已知的，也没法替你核实凭记忆的那几篇")
+    return errors, warns
+
+
+def recall_titles(p: P, key: str) -> List[str]:
+    return list((read_json(p.recall / ("%s.json" % key), {}) or {}).get("titles", []))
+
+
+def set_recall(p: P, key: str, titles: List[str]) -> None:
+    titles = [t.strip() for t in titles if t.strip()]
+    if not titles:
+        raise LabError("写上几篇应该能搜到的论文题目。")
+    write_json(p.recall / ("%s.json" % key), {"titles": titles, "at": now()})
+
+
+def recall_report(p: P, key: str, text: str) -> Optional[Dict[str, Any]]:
+    """How many of the papers Gemini expected did Codex actually find?  (Codex never sees the list.)"""
+    titles = recall_titles(p, key)
+    if not titles:
+        return None
+    from .lit import norm
+    hay, low = norm(text), (text or "").lower()
+    found, missed = [], []
+    for t in titles:
+        words = [w for w in re.findall(r"[a-z0-9]+", t.lower()) if len(w) > 3]
+        hit = bool(norm(t)) and norm(t) in hay
+        if not hit and words:
+            hit = sum(w in low for w in words) / len(words) >= 0.8
+        (found if hit else missed).append(t)
+    return {"total": len(titles), "found": found, "missed": missed}
+
+
+def describe_recall(r: Optional[Dict[str, Any]]) -> str:
+    if not r:
+        return ""
+    s = "召回检查：Gemini 预先列的 %d 篇里搜到 %d 篇" % (r["total"], len(r["found"]))
+    if r["missed"]:
+        s += "；没搜到：%s（可能检索词偏了，也可能题目本来就记错了）" % "；".join(r["missed"])
+    return s
+
+
 # ── where is each round? ───────────────────────────────────────────────────
 
 def list_rounds(p: P, include_trash: bool = False) -> List[str]:
@@ -415,71 +625,95 @@ def next_round_id(p: P) -> str:
     return "R%03d" % n
 
 
-def new_round(p: P, words: str, who: str = "研究员") -> str:
+def new_round(p: P, words: str, who: str = "研究员", from_lead: str = "") -> str:
     if not words.strip():
         raise LabError("把你的原话写进来：lab new \"我想看看……\"")
+    tail = ""
+    if from_lead:
+        from . import lines
+        from_lead = norm_item(from_lead, "L")
+        if from_lead not in {r["id"] for r in lines.visible(p)}:
+            raise LabError("线索库里没有 %s（或它已经进了回收站）。" % from_lead)
+        tail = ("\n\n> 研究员点名沿线索 %s 深挖。它的来龙去脉（当时的实验、结果、核对）在 research/leads/%s.md。\n"
+                % (from_lead, from_lead))
     rid = next_round_id(p)
     d = p.rounds / rid
     d.mkdir(parents=True)
-    atomic_write(d / "ask.md", "---\nround: %s\nat: %s\nby: %s\n---\n# %s · 你的原话\n\n%s\n"
-                 % (rid, now(), who, rid, words.strip()))
+    atomic_write(d / "ask.md", "---\nround: %s\nat: %s\nby: %s\n%s---\n# %s · 你的原话\n\n%s%s\n"
+                 % (rid, now(), who, ("from: %s\n" % from_lead) if from_lead else "", rid, words.strip(), tail))
     return rid
 
 
 def stage(p: P, rid: str) -> Dict[str, Any]:
-    """Who moves next, in plain words, plus the phrase to say to that assistant."""
+    """Who moves next, in plain words, plus the phrase to say to that assistant.
+
+    `deep` means: open Gemini with Neon high (`lab open gemini --deep`), used for plans and replies to review."""
     d = p.round_dir(rid)
     has = lambda n: (d / n).is_file()  # noqa: E731
-    def step(who: str, label: str, say: str = "", code: str = "") -> Dict[str, Any]:
-        return {"who": who, "label": label, "say": say, "code": code}
 
+    def step(who: str, label: str, say: str = "", code: str = "", deep: bool = False) -> Dict[str, Any]:
+        return {"who": who, "label": label, "say": say, "code": code, "deep": deep}
+
+    lead = read_md(d / "ask.md")[0].get("from", "")
+    dig = "（我点名沿 %s 深挖）" % lead if lead else ""
     if has("directions.md") and not has("plan.md"):
         choice = read_json(d / "choice.json")
         if not choice:
             return step("you", "Gemini 给了几个方向，等你选一个（或都不要、说说你的想法）", "", "pick")
         return step("gemini", "按你选的方向 %s 出方案" % choice.get("pick"),
-                    "按 lab-plan 技能，给 %s 出方案（我选了 %s）" % (rid, choice.get("pick")), "plan")
+                    "按 lab-plan 技能，给 %s 出方案（我选了 %s）" % (rid, choice.get("pick")), "plan", True)
     if not has("plan.md"):
-        return step("gemini", "Gemini 读你的原话、出方案", "按 lab-plan 技能，给 %s 出方案" % rid, "plan")
+        return step("gemini", "Gemini 读你的原话、出方案", "按 lab-plan 技能，给 %s 出方案%s" % (rid, dig), "plan", True)
     plan = parse_plan(read_text(d / "plan.md"))
     review = parse_review(read_text(d / "review.md")) if has("review.md") else None
     if review is None and plan["version"] < 2:
-        return step("codex", "Codex 审方案（查事实、查能不能跑，只拦硬问题）",
+        return step("codex", "Codex 审方案（核实事实、查能不能跑，只拦硬问题）",
                     "按 lab-review 技能审 %s 的方案" % rid, "review")
-    if review and plan["version"] < 2 and any(o["blocking"] for o in review["objections"]):
+    if plan["version"] < 2 and needs_response(review):
         return step("gemini", "审稿回来了，Gemini 逐条判断并出第二版（最后一版）",
-                    "%s 的审稿回来了，按 lab-plan 技能回应并出第二版" % rid, "respond")
+                    "%s 的审稿回来了，按 lab-plan 技能回应并出第二版" % rid, "respond", True)
     items = decisions(p, rid)
     ids = [c["id"] for c in plan["cards"]]
-    undecided = [e for e in ids if e not in items or items[e]["changed"]]
     confused = [e for e in ids if items.get(e, {}).get("state") == "confused" and not items[e]["changed"]]
     if confused and not _newer(d / "explain.md", d / "approval.json"):
         return step("gemini", "你标了没看懂：%s，等 Gemini 用大白话讲" % "、".join(confused),
                     "按 lab-plan 技能讲解 %s 的 %s，我没看懂" % (rid, "、".join(confused)), "explain")
-    if undecided and not approved(p, rid):
-        return step("you", "方案定稿了，等你逐项批准（可以只批一部分）", "", "approve")
+    # "没看懂" that has been explained is back on the researcher's desk
+    undecided = [e for e in ids if e not in items or items[e]["changed"] or items[e].get("state") == "confused"]
     ok = approved(p, rid)
+    if undecided and not ok:
+        return step("you", "方案定稿了，等你逐项批准（可以只批一部分）", "", "approve")
     results = parse_results(read_text(d / "results.md")) if has("results.md") else {}
-    waiting = [e for e in ok if not results.get(e, {}).get("final")]
-    questions = [e for e in ok if results.get(e, {}).get("state", "").startswith("停下问你")]
-    if questions:
-        return step("you", "Codex 有问题要问你（%s），其他已批准的照常跑" % "、".join(questions), "", "answer")
+    stopped = [e for e in ok if results.get(e, {}).get("state", "").startswith("停下问你")]
+    unanswered = [e for e in stopped if not answered(p, rid, e, results[e]["question"])]
+    if unanswered:
+        return step("you", "Codex 停下了 %s 来问你（其他已批准的照常跑），在看板上回答" % "、".join(unanswered), "",
+                    "answer")
+    resumed = [e for e in stopped if e not in unanswered]
+    waiting = [e for e in ok if not results.get(e, {}).get("final")] + resumed
     if waiting:
-        return step("codex", "Codex 跑已批准的实验：%s" % "、".join(waiting),
-                    "按 lab-run 技能跑 %s 已批准的实验" % rid, "run")
+        say = "按 lab-run 技能跑 %s 已批准的实验" % rid
+        if resumed:
+            say += "（我在看板上回答了 %s 的问题，见 answers.json）" % "、".join(resumed)
+        return step("codex", "Codex 跑已批准的实验：%s" % "、".join(waiting), say, "run")
     if not ok:
         if undecided:
             return step("you", "还有实验等你决定：%s" % "、".join(undecided), "", "approve")
         return step("done", "这一轮没有要跑的实验", "", "idle")
     if not has("observations.md"):
-        return step("gemini", "结果出来了，Gemini 读结果、找意外", "按 lab-results 技能读 %s 的结果" % rid, "observe")
+        return step("gemini", "结果出来了，Gemini 读结果、找意外（要看图，请在 agy 里做）",
+                    "按 lab-results 技能读 %s 的结果" % rid, "observe")
     obs = parse_observations(read_text(d / "observations.md"))
-    if obs["items"] and not has("check.md"):
+    live = [o for o in obs["items"] if "回收站" not in o["title"]]
+    if live and not has("check.md"):
         return step("codex", "Codex 核对 Gemini 的观察（只查数字和 bug，不删）",
                     "按 lab-check 技能核对 %s 的观察" % rid, "check")
+    if live and not has("reply.md"):
+        return step("gemini", "核对回来了，Gemini 回应一次（认错 / 坚持 / 驳回），然后交给你挑",
+                    "按 lab-results 技能回应 %s 的核对" % rid, "reply")
     from . import lines
     picked = lines.curated_ids(p, rid)
-    left = [o["id"] for o in obs["items"] if o["id"] not in picked and "回收站" not in o["title"]]
+    left = [o["id"] for o in live if o["id"] not in picked]
     if left:
         return step("you", "等你挑线索：哪些值得记住（%s）" % "、".join(left), "", "curate")
     if undecided:

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Stand-in for the Antigravity CLI, steered by MOCK_AGY (a mode name) for tests.
 
-Modes: ok · deny (answers, but warns on stderr that a tool was skipped; exit 0) · empty (exit 0, no
-output) · quota · carbon (claims it ran on a Carbon model) · stream (honours --input-format).
+Modes: ok · deny (answers, but warns on stderr that a tool was skipped; exit 0) · cut (answers, but
+warns that the print timeout cut it short; exit 0) · empty (exit 0, no output) · quota · carbon (claims
+it ran on a Carbon model) · stream (honours --input-format).
 Every call is appended to $MOCK_LOG so tests can inspect argv.
 """
 import json
@@ -18,7 +19,7 @@ if log:
         fh.write(json.dumps({"bin": "agy", "argv": argv}, ensure_ascii=False) + "\n")
 
 if argv[:1] == ["--help"]:
-    flags = "  -p, --print <prompt>\n  --output-format <fmt>\n  --model <id>\n  --effort <level>\n  --mode <m>\n"
+    flags = "  -p, --print <prompt>\n  --output-format <fmt>\n  --model <id>\n  --effort <level>\n  --mode <m>\n  --print-timeout <d>\n"
     if mode == "stream":
         flags += "  --input-format <fmt>\n"
     print("Usage: agy [options]\n" + flags)
@@ -42,6 +43,8 @@ if mode == "stream":
     print(json.dumps({"event": "init", "init": {"model": model}}))
     print(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer}}))
     sys.exit(0)
+if mode == "cut":
+    sys.stderr.write("Warning: print timeout reached, returning partial output\n")
 if mode == "deny":
     sys.stderr.write("Tool call run_command was denied: requires approval in print mode\n")
 print(json.dumps({"response": answer, "model": model}, ensure_ascii=False))

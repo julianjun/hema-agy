@@ -78,6 +78,20 @@ class DashboardTest(ProjectCase):
         code, raw = self.req("/api/keep", {"round": "R001"}, token=self.app.token)
         self.assertEqual(code, 400)
 
+    def test_answer_codex_from_the_dashboard(self):
+        from tests.test_rounds import RESULTS
+        self.write("research/rounds/R001/plan.md", PLAN.replace("version: 1", "version: 2"))
+        rounds.decide(self.p, "R001", {"E2": ("approved", "")}, via="test")
+        self.write("research/rounds/R001/results.md", RESULTS.replace(
+            "- **状态**：完成\n- **主要数字**：50 张", "- **状态**：停下问你\n- **问你**：换数据吗？\n- **主要数字**：50 张"))
+        body = {"round": "R001", "exp": "E2", "answer": "不换"}
+        self.assertEqual(self.req("/api/answer", body)[0], 403)
+        code, raw = self.req("/api/answer", body, token=self.app.token)
+        self.assertEqual(code, 200, raw)
+        self.assertEqual(json.loads(raw)["stage"]["code"], "run")
+        detail = json.loads(self.req("/api/round/R001")[1])
+        self.assertEqual(detail["answers"]["E2"][-1]["answer"], "不换")
+
 
 if __name__ == "__main__":
     unittest.main()

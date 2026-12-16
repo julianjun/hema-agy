@@ -49,11 +49,13 @@ class P:
         self.brief = self.research / "BRIEF.md"
         self.lines = self.research / "lines.jsonl"
         self.lines_md = self.research / "LINES.md"
+        self.leads = self.research / "leads"
         self.verdicts = self.datasets / "_verdicts.json"
         self.index = self.research / "INDEX.md"
         self.runs = self.root / "runs"
         self.local = self.root / ".lab"
         self.calls = self.local / "calls"
+        self.recall = self.local / "recall"
         self.config = self.root / "lab.json"
 
     def round_dir(self, rid: str, include_trash: bool = False) -> Path:
@@ -257,13 +259,42 @@ def fields(text: str) -> Dict[str, str]:
 # ── who is typing? ──────────────────────────────────────────────────────────
 
 AGENT_ENV_PREFIXES = ("LAB_AGENT", "CODEX_SANDBOX", "CODEX_THREAD", "CODEX_CI", "ANTIGRAVITY_", "AGY_", "GEMINI_CLI")
+AGENT_PROGRAMS = ("codex", "agy")   # the two assistant CLIs, matched on the program name of parent processes
+
+
+def _agent_ancestor() -> str:
+    """Name of an assistant CLI among this process's ancestors (Linux /proc), or "".
+
+    Env markers can be missing (and an assistant may run commands in a pseudo-terminal), so we
+    also look up the process tree: `lab approve` typed by Codex has `codex` above it.  Only the
+    program names of the CLIs count, so an IDE server or tmux in between does not trigger it."""
+    if os.environ.get("LAB_NO_ANCESTOR_CHECK") == "1":
+        return ""
+    pid = os.getppid()
+    for _ in range(40):
+        if pid <= 1:
+            return ""
+        try:
+            raw = Path("/proc/%d/cmdline" % pid).read_bytes()
+            stat = Path("/proc/%d/stat" % pid).read_text()
+        except OSError:
+            return ""
+        for arg in [a.decode("utf-8", "replace") for a in raw.split(b"\0") if a][:2]:
+            stem = re.split(r"[.\-_]", os.path.basename(arg).lower())[0]
+            if stem in AGENT_PROGRAMS:
+                return stem
+        try:
+            pid = int(stat.rsplit(")", 1)[1].split()[1])
+        except (IndexError, ValueError):
+            return ""
+    return ""
 
 
 def running_under_agent() -> bool:
     for key in os.environ:
         if any(key.startswith(p) for p in AGENT_ENV_PREFIXES):
             return True
-    return False
+    return bool(_agent_ancestor())
 
 
 def require_human(action: str, assume_yes: bool = False) -> None:

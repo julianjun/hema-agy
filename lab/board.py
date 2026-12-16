@@ -56,14 +56,18 @@ def overview(p: P) -> Dict[str, Any]:
         if not (d / "observations.md").is_file():
             continue
         checks = rounds.parse_check(read_text(d / "check.md"))
+        replies = rounds.parse_reply(read_text(d / "reply.md"))["items"] if (d / "reply.md").is_file() else {}
         picked = {r["obs"]: r for r in lines.all_lines(p) if r.get("round") == rid}
         for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]:
             if "回收站" in o["title"]:
                 continue
-            recent_obs.append({"round": rid, "id": o["id"], "title": o["title"], "sure": o["sure"],
+            rep = replies.get(o["id"], {})
+            recent_obs.append({"round": rid, "id": o["id"], "title": o["title"], "sure": rep.get("sure") or o["sure"],
                                "check": checks.get(o["id"], {}).get("mark", "?" if checks else "未核对"),
-                               "picked": picked.get(o["id"], {}).get("level", "")})
-    failed = [c for c in _recent_calls(p) if c.get("cli") == "gemini" and c.get("status") in ("failed", "timeout", "unavailable", "partial")][-3:]
+                               "reply": rep.get("kind", ""), "picked": picked.get(o["id"], {}).get("level", "")})
+    gem = [c for c in _recent_calls(p) if c.get("cli") == "gemini" and c.get("by") != "doctor"]
+    last_ok = max([i for i, c in enumerate(gem) if c.get("status") == "ok"] + [-1])
+    failed = [c for c in gem[last_ok + 1:] if c.get("status") in ("failed", "timeout", "unavailable", "partial")][-3:]
     turn = [dict(r["stage"], round=r["id"], title=r["title"], who_name=WHO[r["stage"]["who"]],
                  where=WHERE.get(r["stage"]["who"], "")) for r in rows if r["stage"]["who"] != "done"]
     return {"brief": brief(p), "rounds": rows[::-1], "turn": turn[::-1], "waiting": waiting[::-1],
@@ -116,8 +120,19 @@ def round_detail(p: P, rid: str) -> Dict[str, Any]:
         obs = rounds.parse_observations(txt("observations.md"))
         out["observations"] = obs["items"]
         out["nothing"] = obs["nothing"]
+        out["obs_note"] = obs["note"]
         out["obs_meta"] = obs["meta"]
     out["check"] = rounds.parse_check(txt("check.md"))
+    out["reply"] = rounds.parse_reply(txt("reply.md")) if (d / "reply.md").is_file() else None
+    out["answers"] = rounds.load_answers(p, rid)
+    out["recall"] = rounds.recall_report(p, rid, out["search"]) if out["search"] else None
+    notes = []
+    if (d / "observations.md").is_file() and (d / "check.md").is_file():
+        o_ = rounds.parse_observations(txt("observations.md"))
+        notes += ["核对：" + m for m in rounds.lint_check(o_, out["check"])]
+        if out["reply"]:
+            notes += ["回应：" + m for m in rounds.lint_reply(o_, out["check"], out["reply"])]
+    out["obs_notes"] = notes
     out["picked"] = {r["obs"]: r for r in lines.all_lines(p) if r.get("round") == rid}
     out["trash"] = rounds.trashed_exps(p, rid)
     from .runs import list_runs
@@ -145,6 +160,8 @@ def status_text(p: P) -> str:
             line = "  %s · %s：%s" % (t["round"], t["who_name"], t["label"])
             if t["say"]:
                 line += "\n      %s：「%s」" % (t["where"], t["say"])
+            if t.get("deep"):
+                line += "\n      （出方案用 Neon high：./bin/lab open gemini --deep）"
             out.append(line)
     if o["waiting"]:
         out += ["", "等你决定（打开看板最方便：lab dash）："]
@@ -162,19 +179,22 @@ def status_text(p: P) -> str:
 
 def write_index(p: P) -> None:
     """research/INDEX.md: what a fresh reader (Gemini web, you on GitHub) needs to find their way."""
+    lines.render(p)  # refresh LINES.md and the lead dossiers too
     o = overview(p)
     b = o["brief"]
     L = ["# 课题索引（自动生成，勿手改）", "",
          "课题：**%s**%s" % (b["title"], (" · 目标 %s" % b["venue"]) if b["venue"] else ""), "",
          "先读 [BRIEF.md](BRIEF.md)（课题、目标、约束）。每一轮在 `rounds/R00x/`：ask.md 是研究员原话，"
          "plan.md 是 Gemini 的方案，review.md 是 Codex 的审稿，approval.json 是研究员的批准，"
-         "results.md 只有事实，observations.md 是 Gemini 找到的意外，check.md 是 Codex 的核对。", "",
+         "results.md 只有事实，observations.md 是 Gemini 找到的意外，check.md 是 Codex 的核对，"
+         "reply.md 是 Gemini 对核对的回应。", "",
          "## 现在轮到谁", ""]
     L += ["- %s · %s：%s" % (t["round"], t["who_name"], t["label"]) for t in o["turn"]] or ["- 没有进行中的轮次"]
     L += ["", "## 所有轮次", "", "| 轮次 | 主题 | 状态 |", "|---|---|---|"]
     L += ["| [%s](rounds/%s/) | %s | %s |" % (r["id"], r["id"], short(r["title"], 50).replace("|", "/"),
                                             r["stage"]["label"]) for r in o["rounds"]]
-    L += ["", "## 线索库", "", "研究员挑过的发现在 [LINES.md](LINES.md)（只作参考，设计新实验时先独立构思）。", "",
+    L += ["", "## 线索库", "", "研究员挑过的发现在 [LINES.md](LINES.md)（只作参考，设计新实验时先独立构思）；"
+          "每条的来龙去脉（当时的实验、结果、核对）在 [leads/](leads/)。", "",
           "## 数据集", ""]
     L += ["- [%s](datasets/%s.md)：%s" % (n["name"], n["slug"], n["one"] or "") for n in o["datasets"]] or ["- 还没有数据集笔记"]
     L.append("")

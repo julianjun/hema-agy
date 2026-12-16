@@ -1,8 +1,9 @@
 """Online literature lookups with free APIs (arXiv, OpenAlex, Semantic Scholar).
 
-Two uses:
+Three uses:
   lab lit search "query"        quick cross-source search (Codex's search job uses it next to web search)
   lab lit verify "exact title"  does this paper exist, where and when?  (anti-hallucination check)
+  lab lit local "keywords"      what have we already searched and read?  (earlier search.md files, offline)
 
 Optional env: S2_API_KEY, OPENALEX_API_KEY.  Nothing personal is sent.
 """
@@ -131,3 +132,27 @@ def verify(title: str) -> Dict[str, Any]:
         verdict = "没找到：可能记错了题目，或者这篇不存在"
     return {"title": title, "verdict": verdict, "match": best, "similarity": round(best_ratio, 2),
             "per_source": res["per_source"]}
+
+
+def local(p: Any, query: str, limit: int = 20) -> List[Dict[str, Any]]:
+    """Lines of earlier search results (rounds not in the bin, idea collision checks) that match the query.
+
+    The cheapest literature source of all: papers someone here already found and summarised."""
+    words = [w.lower() for w in re.findall(r"[\w\-]+", query or "") if len(w) > 1]
+    if not words:
+        return []
+    need = max(1, -(-len(words) * 3 // 5))  # at least 60 % of the words
+    files = sorted(p.rounds.glob("R*/search.md")) + sorted(p.ideas.glob("*.search.md"))
+    hits = []
+    for f in files:
+        try:
+            lines = f.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for i, line in enumerate(lines, 1):
+            low = line.lower()
+            n = sum(w in low for w in words)
+            if n >= need and line.strip():
+                hits.append({"file": str(f.relative_to(p.root)), "line": i, "text": line.strip(), "score": n})
+    hits.sort(key=lambda h: (-h["score"], h["file"], h["line"]))
+    return hits[:limit]

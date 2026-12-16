@@ -49,6 +49,24 @@ author: gemini
 - **涉及**：E2
 """
 
+REPLY = """# R001 对核对的回应
+
+## O1
+- **判断**：无异议
+- **回应**：数字都对上了
+- **现在的说法**：小目标比预期差很多，可能部分来自漏标
+- **现在的把握**：中
+
+## O2
+- **判断**：我错了
+- **回应**：是 15 张不是 17 张，仍然集中在边缘
+- **现在的说法**：漏标多在边缘（15/21）
+- **现在的把握**：低
+
+## 给研究员的话
+先看 O1。
+"""
+
 CHECK = """# R001 核对
 
 ## O1
@@ -82,8 +100,11 @@ class FlowTest(ProjectCase):
         self.assertEqual(st["who"], "codex")
         self.assertIn("lab-review", st["say"])
 
-        # a review with no blocking objection goes straight to the researcher
+        # a suggestion still gets one reply from Gemini; plain limitations go straight to the researcher
         self.write("research/rounds/R001/review.md", "# 审稿\n\n## 值得做的地方\n- 抓得准\n\n## 意见\n### R1 [建议] 存逐样本\n- 依据：方便分析\n")
+        self.assertEqual(rounds.stage(p, rid)["code"], "respond")
+        self.assertTrue(rounds.stage(p, rid)["deep"])
+        self.write("research/rounds/R001/review.md", "# 审稿\n\n## 值得做的地方\n- 抓得准\n\n## 意见\n### R1 [局限] 没有病人编号\n- 依据：公开数据\n")
         self.assertEqual(rounds.stage(p, rid)["code"], "approve")
 
         rounds.decide(p, rid, {"E1": ("approved", ""), "E2": ("hold", "")}, via="test")
@@ -108,6 +129,8 @@ class FlowTest(ProjectCase):
         chk = rounds.parse_check(CHECK)
         self.assertEqual(chk["O1"]["mark"], "✓")
         self.assertEqual(chk["O2"]["mark"], "✗")
+        self.assertEqual(rounds.stage(p, rid)["code"], "reply")
+        self.write("research/rounds/R001/reply.md", REPLY)
         st = rounds.stage(p, rid)
         self.assertEqual(st["code"], "curate")
 

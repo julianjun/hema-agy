@@ -9,7 +9,7 @@ description: Gemini 主笔、Codex 查撞车。评估一个 idea（亮点、和�
 
 ## 1. Codex 查撞车（事实部分）
 
-Gemini 写一段 idea 描述（问题、做法、为什么有效），存为 `research/ideas/I00x.md` 的开头，然后运行 `./bin/lab ask codex "按 lab-idea 技能第 1 步，查 research/ideas/I00x.md 的撞车情况"`（或请研究员在 codex 里说同样的话）。Codex 只交回事实：
+Gemini 写一段 idea 描述（问题、做法、为什么有效），存为 `research/ideas/I00x.md` 的开头（编号从 I001 起）。可以先登记 2–3 篇你确信相关的论文做召回检查：`./bin/lab recall I00x "题目" …`。然后运行 `./bin/lab ask codex search I00x`，结果写进 `research/ideas/I00x.search.md`（或请研究员在 codex 里说「按 lab-search 技能给 I00x 查撞车」）。Codex 只交回事实：
 
 - 最接近的 5–10 篇工作（优先近两年 MICCAI / CVPR / ICCV / ECCV / NeurIPS / ICLR / ICML / AAAI 录用的），每篇一句“它做了什么、和我们差在哪”。
 - 有没有几乎一样的工作（附链接和证据）。
@@ -34,13 +34,13 @@ Gemini 写一段 idea 描述（问题、做法、为什么有效），存为 `re
 值得做 / 先补一个关键实验再定 / 撞车风险高，建议换角度（说清理由，给研究员能执行的下一步）
 ```
 
-- 和录用论文比要具体到论文。凭记忆的标出来。
+- 和录用论文比要具体到论文，以 `I00x.search.md` 里 Codex 核实过的为准；凭记忆的标出来。
 - “可能被拒的理由”必须配“怎么补”，补救优先选便宜的实验。
 - 不要因为有相关工作就说不行：大多数好论文都有很近的前人工作，关键是差异是否清楚、是否有证据。
 - 目标会议的口味不同：MICCAI 看重临床意义和扎实验证；CVPR/ICCV/ECCV 看重通用性和视觉效果；NeurIPS/ICLR/ICML 看重原理和分析。按 `research/BRIEF.md` 的目标会议写。
 
 ## 把线索连起来（研究员问“这些发现能不能凑成点什么”）
 
-读 `research/LINES.md` 里 ⭐ 的线索（只用研究员留下的，回收站的不用），找有没有两三条合起来能讲一个更深的故事：同一个根原因？一个是另一个的后果？合起来指向一个别人没注意的假设？写进 `research/ideas/connections-<日期>.md`：每个组合一句话的故事、各条线索的证据强弱（Codex 核对过的标出来）、最便宜的一个验证实验。没有好的组合就直说。
+读 `research/LINES.md` 里 ⭐ 的线索和它们在 `research/leads/` 里的来龙去脉（只用研究员留下的，回收站的不用），找有没有两三条合起来能讲一个更深的故事：同一个根原因？一个是另一个的后果？合起来指向一个别人没注意的假设？写进 `research/ideas/connections-<日期>.md`：每个组合一句话的故事、各条线索的证据强弱（Codex 核对过的标出来）、最便宜的一个验证实验。没有好的组合就直说。
 
 `./bin/lab sync -m "idea 评估"`。

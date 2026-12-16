@@ -1,7 +1,7 @@
 """The dashboard: a local web page for the researcher.
 
 Read endpoints are open on the bound address.  Write endpoints (approve, pick a direction,
-keep a lead, bin, dataset verdicts, start a round) need the per-start token, a JSON body and a
+answer Codex, keep a lead, bin, dataset verdicts, start a round) need the per-start token, a JSON body and a
 loopback Host/Origin.  The token is printed only in the terminal that ran `lab dash` (as ?t=… in
 the link) and is never served in the page, so an assistant fetching the page can't approve.
 Bound to anything other than loopback, or started by an assistant, the dashboard is read-only.
@@ -85,8 +85,11 @@ class App:
                 entry = data.set_verdict(p, body["slug"], body["task"], bool(body["ok"]), body.get("why", ""),
                                          via="dashboard")
                 return 200, {"ok": True, "entry": entry}
+            if path == "/api/answer":
+                row = rounds.answer(p, body["round"], body["exp"], body.get("answer", ""), via="dashboard")
+                return 200, {"ok": True, "answer": row, "stage": rounds.stage(p, rounds.norm_round(body["round"]))}
             if path == "/api/new":
-                rid = rounds.new_round(p, body.get("words", ""), who="研究员（看板）")
+                rid = rounds.new_round(p, body.get("words", ""), who="研究员（看板）", from_lead=body.get("from") or "")
                 return 200, {"ok": True, "round": rid, "stage": rounds.stage(p, rid)}
         return 404, {"error": "not found"}
 
