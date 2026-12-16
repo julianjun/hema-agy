@@ -1,8 +1,0 @@
-# Preserve run fingerprints and snapshot digests across checkouts.
-src/** -text
-scripts/** -text
-configs/** -text
-snapshot/** -text
-*.pdf binary
-*.png binary
-*.gz binary

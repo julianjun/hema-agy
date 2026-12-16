@@ -1,22 +1,18 @@
-name: Research Harness
+name: check
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
-
-permissions:
-  contents: read
-
 jobs:
-  check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          persist-credentials: false
-      - name: Check CLI, dashboard and unit tests
-        run: python3 tools/dev.py check
-      - name: Verify offline review data, result arithmetic and literature search
-        run: ./bin/cloud check
+          python-version: ${{ matrix.python }}
+      - run: pip install pillow
+      - run: python3 -m unittest discover -s tests -t . -v
+      - run: ./bin/lab sync --dry-run

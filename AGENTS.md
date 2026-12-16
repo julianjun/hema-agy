@@ -1,44 +1,75 @@
-# 维护 Research Harness 和课题
+# 课题工作台：Gemini 出主意，Codex 落地，研究员拍板
 
-先看当前请求、`git status -sb` 与最近的提交。面向研究员的说明默认用中文。
+这个仓库同时装着工具（`lab/`、`bin/lab`）和一个研究课题（`research/`、`src/`、`exp/`、`configs/`）。只做四件事：调研文献、找好 idea、安排好实验、维护好记录。论文写作不在这里。
 
-**保留 Gemini 和 Claude 共用的开发环境。** 每个分支在提交前运行 `./bin/cloud size`。Gemini 单仓库上限为 5,000 个文件、100 MB（100,000,000 字节），按整个分支的文件计算。4,000 个文件或 80 MB 起检查增长来源。先去掉重复生成物，复用图表和文献字段，保留代码、测试、研究员原话、主线、方案、证据和离线检索。避免提交缓存、临时目录和反复改写的大型二进制文件。不要改写历史。详见 [接力说明](docs/RELAY.md)。
+**每次开工先读 `research/BRIEF.md`，再运行 `./bin/lab`，看现在轮到谁。** 面向研究员一律用中文、说人话、先给结论、别堆细节。
 
-**用户提到课题、实验编号、研究计划、论文或结果复核时，先到[课题入口](packs/hematology-cell-fm/project/AGENTS.md)**，运行 `./bin/cloud status`。真实课题源码、研究员原话、证据和离线文献都在检出中。先按主线定位，按需查原记录。本地账本掌握执行与批准状态，云端提交的计划和复核意见保存在该目录下的 `review/`。
+## 分工
 
-维护框架时先读 [设计原则](docs/DESIGN_SOUL.md)、[看板规则](docs/UI_RULES.md) 和相关技能。用户课题各自安装，普通安装不带出随仓库保存的课题快照。
+| 谁 | 擅长 | 在这里负责 | 不做 |
+|---|---|---|---|
+| Gemini（agy，Neon；出方案用 high，其余 medium） | 听懂人话、知识面宽、敢想、看得出反常 | 理解研究员 → 出方案 → 回应审稿 → 读结果找意外 → 评估 idea → 讲解 | 不跑实验、不做大批量检索（交给 Codex） |
+| Codex（Astra；大量检索用 Sol） | 严谨、检索认真、代码稳、会揪错 | 检索 → 审方案（只查硬问题）→ 跑已批准的实验 → 只记事实 → 核对数字和 bug → 维护数据集笔记 | 不改写 Gemini 的话、不判断“值不值得做”、不压掉有意思的发现 |
+| 研究员 | 最终判断 | 批准实验（可以只批一部分）、挑线索、拍板分歧、说“没看懂” | — |
 
-## 新环境上手
+**任何情况下都不用 Carbon 模型**，包括自动回退。`lab` 会拒绝并报告。
 
-在仓库根目录用 Linux、Python 3.9+、Bash 和 Git 即可。直接运行当前检出的 `./bin/rh`，避免误用 PATH 中另一份安装。无需安装 Python 包、登录模型、配置密钥或连接 GPU。
+## 一轮怎么走（文件都在 `research/rounds/R00x/`）
 
-| 目的 | 命令 |
-| --- | --- |
-| 验证 CLI、经验库、主线与看板 | `python3 tools/dev.py smoke` |
-| 在桌面浏览器预览合成课题 | `python3 tools/dev.py demo --port 8765` |
-| 只测任务、证据和实验整理 | `python3 -m unittest tests.test_outline tests.test_planning tests.test_collection` |
-| 完整离线检查，与 GitHub Actions 一致 | `python3 tools/dev.py check` |
+1. 研究员说一句话 → `lab new "原话"` 记下 `ask.md`（逐字，不改写）。
+2. **Gemini** 用技能 `lab-plan`：话太模糊就先给 2–4 个方向（`directions.md`）等研究员选；明确就出 `plan.md`（实验卡）。大量检索写成 `search_brief.md` 交给 Codex（`lab ask codex search R00x`）。
+3. **Codex** 用 `lab-review` 审一次 → `review.md`。会拦住方案的意见最多 3 条，只能是：硬线 / 事实错误 / 跑不通 / 超预算 / 偏离原话。
+4. **Gemini** 逐条判断（挑刺 / 对方对但我的点仍成立 / 我错了）→ 第二版就是终版。还谈不拢的写进「还没谈拢」，附一段研究员能复制去问别的 AI 的话。**两边最多来回两轮。**
+5. **研究员**在看板上逐项批准。没批准的不跑。标“没看懂”的由 Gemini 讲解。
+6. **Codex** 用 `lab-run`：只跑已批准的，一律通过 `lab run`；结果写进 `results.md`，**只记事实**。某项有问题就停下那一项问研究员，其他照跑。
+7. **Gemini** 用 `lab-results`：先看结果和诊断材料，独立写 `observations.md`（这时看不到 Codex 的任何评价，是故意的）。
+8. **Codex** 用 `lab-check`：核对每条观察的数字、是不是 bug、说法有没有超出证据 → `check.md`。只标注，不删除。
+9. **研究员**挑线索：⭐ 值得关注 / 📎 留档 / 🗑 不要，可以写为什么。
 
-`tools/dev.py` 为子进程提供临时 HOME 和示例课题，不继承真实课题路径、模型配置或密钥。示例从一个问题创建主线，记录两个角度和待设计的首轮，并为首轮生成一份网页顾问提示词。看板只读，退出清理。需要回环端口和能执行脚本的临时目录。测试有预期的拒绝消息，检查最终汇总和退出码。
+阶段收尾运行 `./bin/lab sync -m "R00x 说明"`，把文字记录推到 GitHub（研究员会导入 Gemini 网页版讲解和头脑风暴）。
 
-## 从哪里读代码
+## 底线（碰了就停下问研究员）
 
-| 改动 | 实现与验证入口 |
-| --- | --- |
-| 命令、课题初始化、技能安装 | `bin/rh` → `rh/cli.py`，`rh/workspace.py`、`rh/templates/`、`tools/install.sh`、`rh/skillcopy.py`，测试见 `test_core.py`、`test_doctor_install.py` |
-| 聊天和看板派活、证据与审批 | [派活约定](skills/research-copilot/references/dispatch.md)，`rh/records.py`、`planning.py`、`outline.py`、`datachecks.py`，测试见 `test_outline.py`、`test_planning.py` |
-| 实验、发现、可见性与阶段 | `rh/ledger.py`、`collection.py`、`findings.py`、`status.py`、`gates.py`，测试见 `test_collection.py`、`test_funnel.py`、`test_soul.py` |
-| 方案卡、接力（执笔方出方案和小结，本地助手审稿、执行、核对）、研究脉络与看图 | `rh/readable.py`、`consult.py`、`relay.py`、`handoff.py`（给执笔方的每条消息必带的规矩）、`story.py`、`looks.py`，约定见 `skills/research-copilot/references/relay.md` 与 `dispatch.md`，人用说明 `docs/RELAY.md`，测试见 `test_consult.py`、`test_relay.py`、`test_handoff.py` |
-| 公开仓库和 Gemini 导入容量 | `rh/hub.py`、`rh/boardmd.py`、`rh/capacity.py`，课题包导出见 `packs/*/project/portable/`，测试见 `test_relay.py`、`test_pack_export.py` |
-| 桌面看板 | `rh/dashboard/server.py` 与 `rh/dashboard/static/`，测试见 `test_dashboard.py`。前端改动另用浏览器检查相关交互 |
-| 文献、资料和经验 | `rh/lit/`、`rh/webresearch.py`、`rh/atlas/`、`rh/playbook.py`，通用种子在 `playbook/`，领域专有内容放在 `packs/` |
-| 跨端协作 | `rh/bridges/`、`config/models.yaml`、`rh/prompts/roles/`，离线测试使用 `tests/mocks/` |
+- 不编造结果、数字和引用。没读到的不说读过，没跑的不说跑过。引用不确定就用 `lab lit verify "题目"` 查。
+- 同一样本（或它的重复、近重复）不能既训练又测试。不用测试集调参、选模型或早停。
+- 跑之前先写预期（实验卡的「正常应该看到」「看到什么算意外」），没写不跑。
+- 没批准的实验不跑。不自己加实验、砍实验、换数据集、大幅删数据。
+- 不删除、不移动原始数据和权重。原始数据、医学图像（包括样例拼图）、权重和密钥不进 git。图表只放 `research/**/charts/`。
+- 审批、挑线索、回收站、数据集“适合做什么”的判断只归研究员（`lab` 会拒绝助手）。不要绕过。
+- 不开后台循环、不设定时任务。每一段都由研究员启动。
 
-## 保留的行为
+## 分寸（详见 `guides/rigor.md`）
 
-- 研究员从原问题出发，先定主线，再逐轮选择独立实验。开启分批确认后，只允许当前版本中逐项获批的实验。保留旧课题读取能力。核对 `task tree --overview`、完整任务树、看板和登记入口对同一记录的解释。
-- 审批、拍板、标红和删除归人。遵守用户的删改与清空，只展示活动证据。不得用已收起的原文件或旧摘要补回结果。实验成功退出不代表科学结论成立。
-- 框架测试使用临时课题和模拟服务。不要在源码根或快照目录运行 `rh init`，不要把技能装到这里。只有研究员授权同步的课题按其导出约定保留活动记录。不得提交账号凭据、私有运行目录、原始数据、医学图像、权重或回收内容。
-- 课题规则由 `rh/templates/agents_block.md` 生成。框架开发说明放在本文件。改动行为时同步相关技能、使用说明与测试。回归样例可参考 `tests/_util.py` 的 `ProjectCase`。
+**及格线是目标会议同行普遍怎么做。** 同行普遍做不到的（例如公开数据没有病人编号），按官方划分或常见做法照做，在卡片和结果旁写一句局限，不弃用数据、不砍样本、不花几小时查证。“证明不了它成立”不等于“它不成立”。探索阶段 1 个种子（最多 3 个）；要写进论文的主结果再补严谨，到时提醒研究员。
 
-[架构](docs/ARCHITECTURE.md) 说明整体取舍。[0.3 验收记录](docs/REVIEW_NOTES.md) 及同期审查提示词和待办用于了解历史。以当前委托、源码和测试核对现状，勿自动重做历史任务。交付时说明改动、验证结果、未验证范围，以及既有课题是否需要刷新技能、规则或重启看板。
+## 别人的论文和我们的旧结论
+
+- 论文的想法、方法、动机、局限、实验做法都可以借；**报告的数值只作参考**：大厂、有代码、oral/spotlight 的相对可信，其余都要打折。不能把别人的结果当成我们跑过的（`guides/reading.md`）。
+- `research/LINES.md`（线索库）是研究员挑过的发现，**只是备查**。设计新实验先独立构思，初稿写完再对照；只有研究员点名才沿着某条深挖。回收站里的东西一律不参考。
+
+## 文件放哪
+
+| 放什么 | 位置 | 进 git |
+|---|---|---|
+| 可复用的研究代码 | `src/` | 是 |
+| 某一轮专用的脚本 | `exp/R00x/` | 是 |
+| 配置 | `configs/` | 是 |
+| 每次运行的全部输出（日志、权重、预测、样例图） | `runs/R00x/E1/<时间>/`（`lab run` 自动建，代码里用环境变量 `LAB_RUN_DIR`） | 否 |
+| 原始数据 | 服务器原位置，或 `data/` 软链 | 否 |
+| 研究记录 | `research/` | 是 |
+
+别的地方不要新建文件。临时文件放 `runs/` 或 `/tmp`。
+
+## 技能（`.agents/skills/`，两个助手都能看到；名字里写明谁用）
+
+`lab-plan`（Gemini）· `lab-review`（Codex）· `lab-search`（Codex）· `lab-run`（Codex）· `lab-results`（Gemini）· `lab-check`（Codex）· `lab-data`（Codex 整理，Gemini 看图）· `lab-idea`（Gemini 主笔，Codex 查撞车）。
+
+## 给 Codex 的额外规矩
+
+- 研究员没在这次对话里要求，就不要调用 Gemini（它的额度很紧）。要调用就用 `lab ask gemini …`，有每轮次数上限；失败就如实告诉研究员，**绝不代写 Gemini 的部分**。
+- 不改写 Gemini 写的方案和观察。你的意见写在 `review.md`、`check.md` 里。
+- 写给研究员的话：先一句结论，再最多 5 条要点；术语后面跟一句人话解释。
+
+## 维护这个工具本身（在云端改代码的人）
+
+`python3 -m unittest discover -s tests -t .` 全过再提交。规则文件每个保持在 20,000 字节以下（agy 单文件超过约 24,000 字节会被截断）。整个仓库不超过 5,000 个文件、100 MB（`./bin/lab sync --dry-run` 查看）。不改写 git 历史。

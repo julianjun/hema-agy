@@ -1,28 +1,39 @@
-__pycache__/
-*.pyc
-.pytest_cache/
-.research/
-scratch/
-*.egg-info/
-.venv/
-.env
-.env.*
-!.env.example
-/research/
-/experiments/
+# 本机目录：实验输出、原始数据、助手调用记录（不上传 GitHub）
+/runs/
 /data/
+/.lab/
 /checkpoints/
+/scratch/
+
+# 权重、数据和压缩包
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.onnx
-*.bin
+*.h5
+*.hdf5
 *.np[yz]
+*.pkl
 *.parquet
-*.db
-*.db-wal
-*.db-shm
+*.nii
+*.nii.gz
 *.dcm
 *.svs
-.refresh-*/
+*.ndpi
+*.mrxs
+*.zip
+*.tar
+*.tgz
+*.7z
+
+# 密钥
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/

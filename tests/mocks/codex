@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Stand-in for `codex exec`, steered by MOCK_CODEX: ok · badreview (first answer breaks the review
+format, the resumed answer fixes it) · fail.  Writes the final answer to --output-last-message."""
+import json
+import os
+import sys
+
+mode = os.environ.get("MOCK_CODEX", "ok")
+argv = sys.argv[1:]
+log = os.environ.get("MOCK_LOG")
+if log:
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"bin": "codex", "argv": argv}, ensure_ascii=False) + "\n")
+if argv[:1] == ["--version"]:
+    print("codex-cli 9.9.9")
+    sys.exit(0)
+prompt = sys.stdin.read()
+out = argv[argv.index("--output-last-message") + 1]
+resumed = "resume" in argv
+GOOD = ("# R001 审稿\n\n## 值得做的地方\n- 问题抓得准\n\n## 意见\n"
+        "### R1 [事实错误] 数据集A 没有 test 划分\n- 依据：ls /data/A 只有 train/val\n- 建议：用 val 做测试\n")
+BAD = "# R001 审稿\n\n## 意见\n### R1 [病人隔离] 必须按病人划分\n- 建议：弃用数据集A\n"
+print(json.dumps({"type": "thread.started", "thread_id": "th-1"}))
+if mode == "fail":
+    print(json.dumps({"type": "turn.failed", "error": {"message": "usage limit reached"}}))
+    sys.exit(1)
+if "审方案" in prompt or resumed:
+    text = BAD if (mode == "badreview" and not resumed) else GOOD
+elif "检索" in prompt:
+    text = "# 检索结果\n\n| 论文 | 年份 |\n|---|---|\n| A | 2025 |\n"
+else:
+    text = "# 核对\n\n## O1\n- **数字**：✓\n"
+with open(out, "w", encoding="utf-8") as fh:
+    fh.write(text)
+print(json.dumps({"type": "turn.completed"}))

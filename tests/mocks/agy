@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Stand-in for the Antigravity CLI, steered by MOCK_AGY (a mode name) for tests.
+
+Modes: ok · deny (answers, but warns on stderr that a tool was skipped; exit 0) · empty (exit 0, no
+output) · quota · carbon (claims it ran on a Carbon model) · stream (honours --input-format).
+Every call is appended to $MOCK_LOG so tests can inspect argv.
+"""
+import json
+import os
+import sys
+
+mode = os.environ.get("MOCK_AGY", "ok")
+argv = sys.argv[1:]
+log = os.environ.get("MOCK_LOG")
+if log:
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"bin": "agy", "argv": argv}, ensure_ascii=False) + "\n")
+
+if argv[:1] == ["--help"]:
+    flags = "  -p, --print <prompt>\n  --output-format <fmt>\n  --model <id>\n  --effort <level>\n  --mode <m>\n"
+    if mode == "stream":
+        flags += "  --input-format <fmt>\n"
+    print("Usage: agy [options]\n" + flags)
+    sys.exit(0)
+if argv[:1] == ["models"]:
+    print("gemini-3-neon-high\ngemini-3-neon-medium\ngemini-3.1-neon-medium\ngemini-3-carbon")
+    sys.exit(0)
+
+model = argv[argv.index("--model") + 1] if "--model" in argv else "?"
+answer = "# 观察\n\n## O1 · 小目标特别差\n- **看到了什么**：0.41\n- **把握**：中\n- **涉及**：E1\n"
+if mode == "empty":
+    sys.exit(0)
+if mode == "quota":
+    sys.stderr.write("Error: RESOURCE_EXHAUSTED: quota exceeded for model\n")
+    sys.exit(1)
+if mode == "carbon":
+    model = "gemini-3-carbon"
+if mode == "stream":
+    line = sys.stdin.readline()
+    json.loads(line)  # must be valid JSON
+    print(json.dumps({"event": "init", "init": {"model": model}}))
+    print(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": answer}}))
+    sys.exit(0)
+if mode == "deny":
+    sys.stderr.write("Tool call run_command was denied: requires approval in print mode\n")
+print(json.dumps({"response": answer, "model": model}, ensure_ascii=False))

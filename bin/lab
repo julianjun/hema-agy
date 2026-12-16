@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# lab launcher: always runs the copy of the tool that sits next to this script
+# (not a lab/ folder that happens to be in the current directory).
+set -eu
+here="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+exec python3 -c 'import sys; sys.path[:0] = [sys.argv.pop(1)]; from lab.cli import main; sys.exit(main())' "$here" "$@"

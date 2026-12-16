@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课题看板</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="topic" id="topic">课题看板</div>
+    <div class="sub" id="topic-sub"></div>
+  </div>
+  <div class="countdown" id="countdown"></div>
+</header>
+<div class="shell">
+  <nav class="side">
+    <a href="#/" data-nav="home">总览</a>
+    <a href="#/rounds" data-nav="rounds">每一轮</a>
+    <a href="#/lines" data-nav="lines">线索库</a>
+    <a href="#/data" data-nav="data">数据集</a>
+    <a href="#/trash" data-nav="trash">回收站</a>
+    <div class="side-foot">
+      <div class="legend"><span class="who gemini">Gemini</span> 听懂你、出方案、找意外</div>
+      <div class="legend"><span class="who codex">Codex</span> 检索、审稿、跑实验、核数字</div>
+      <div class="legend"><span class="who you">你</span> 批准、挑线索、拍板</div>
+    </div>
+  </nav>
+  <div class="col">
+    <div id="banner"></div>
+    <main id="main"><div class="loading">加载中…</div></main>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
