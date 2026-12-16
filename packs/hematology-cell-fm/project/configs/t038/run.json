@@ -1,0 +1,9 @@
+{
+ "task":"T038","approved_version":"6cb5ab49ff74","seed":42,
+ "bloom":"e025b6824330fc57b3b9dfe1f66ec5141c1bc4ff","source":"facebookresearch-dinov2-7764ea0","train_reference":"marrlab/DinoBloom@6c5e86d",
+ "shift":["source","tgtstd","CBR"],"C":1.0,"bootstrap":1000,"bins":15,"hue":[0.01,0.03,0.05],"saturation":[0.05,0.15,0.25],
+ "mil":{"haemorasis":256,"haemorasis_518":64,"marrow":"all qualifying","hidden":128,"epochs":35,"patience":6,"batch":16,"lr":0.001,"selection":"validation balanced accuracy","val_fraction":0.15},
+ "dense":{"epochs":6,"lr":0.003,"width":32,"layers":[6,9,12],"heads":["linear","mlp","conv"],"batch":64,"mask_side":224,"val_fraction":0.15,"thresholds":[0.05,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9]},
+ "mechanism":{"calibration":500,"holdout":2000,"max_over_median":3,"norm":150,"topk":100,"cyto":"all held-out boxes"},
+ "ssl":{"base_lr":0.0002,"batch":128,"micro":16,"updates":800,"warmup":100,"peak_lr":0.00007071067811865475,"ema_start":0.994,"ema_end":1.0,"layerwise_decay":1.0,"wd":[0.04,0.2],"teacher_temp":[0.04,0.07],"prototypes":65536,"clip":3,"patch_multiplier":0.2,"local_side":98,"global_scale":0.5,"local_divisor":18,"default_koleo":0.1,"ibot":1,"aux_weight":0.2,"value_min":200,"saturation_max":50,"dtype":"bf16","arms":{"e4":["A","B","C"],"e5":["F0","F1","F2","F3"]}}
+}

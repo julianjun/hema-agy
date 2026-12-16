@@ -1,0 +1,10 @@
+{
+  "round": "T036", "model": "e025b6824330fc57b3b9dfe1f66ec5141c1bc4ff", "source": "7764ea0",
+  "variant":"b", "size":224, "seed":42, "target_minutes":60, "hard_stop":false, "gpus_per_run":1,
+  "single_layers":[6,9,11,12], "last_four":[9,10,11,12], "bag_hidden":128,
+  "logistic_C":[0.01,0.1,1.0,10.0], "bootstrap":1000, "grid":16, "batch":128,
+  "knn":20, "mil_epochs":35, "mil_patience":6, "mil_lr":0.001, "mil_batch":16,
+  "probe_epochs":8, "probe_patience":3, "probe_lr":0.001, "weight_decay":0.0001,
+  "aggregation":"balanced_accuracy", "precision":"autocast_fp16_fp32_reductions",
+  "kmeans_iterations":10, "k":3, "mad_factor":3, "epsilon":1e-6, "workers":6
+}

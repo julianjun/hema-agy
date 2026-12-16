@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Launcher for the Research Harness CLI. Works through symlinks (e.g. ~/.local/bin/rh)."""
+import os
+import sys
+
+_here = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.dirname(_here))
+
+from rh.cli import main  # noqa: E402
+
+sys.exit(main())

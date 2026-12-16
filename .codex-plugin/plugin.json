@@ -1,0 +1,28 @@
+{
+  "name": "research-harness",
+  "version": "0.3.0",
+  "description": "Research harness for evidence-led exploration, researcher-curated findings and incremental method design for Codex x Antigravity (Carbon/Neon/Hydrogen x Astra/Sol): config-aligned baseline reproduction, per-sample failure diagnosis, falsifiable probes, gated ideas, progressive method design and an experiment ledger. Plain-language copilot entry, ChatGPT-web reading with human courier and citation checks, a shared top-venue honored-paper atlas for cross-domain borrowing, and a dashboard for persistent human notes and approvals. Requires the rh CLI (tools/install.sh).",
+  "author": {
+    "name": "julianjun",
+    "url": "https://github.com/julianjun"
+  },
+  "homepage": "https://github.com/julianjun/hema-agy",
+  "repository": "https://github.com/julianjun/hema-agy",
+  "license": "MIT",
+  "keywords": ["research", "baseline", "diagnosis", "exploration", "skills", "codex"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Research Harness",
+    "shortDescription": "Evidence-led AI research",
+    "longDescription": "Baseline-first, diagnosis-driven research workflow with bidirectional Antigravity x Codex collaboration, human decision gates, and an auditable experiment ledger.",
+    "developerName": "julianjun",
+    "category": "Research",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Run rh status and tell me where we are in the research funnel.",
+      "Audit our baseline configuration alignment before running diagnosis."
+    ],
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "task":"T041","question":"N0052","approval":"91826c7c0d0cad93a25b936f4e8e476a4fed5f307ddd4c47be5a77cd08e7be10","seed":42,
+  "pool":{"matek":15500,"bmc":22000,"hehr":18000,"rabc":8000,"cyto":16500,"ku":10000,"bm":6000,"leuk":4000},
+  "group_hash":"SHA256","raw_md5":true,"phash_bits":64,"hamming":4,"near_corr":0.995,
+  "dino_source":"facebookresearch-dinov2-7764ea0","bloom":"e025b6824330fc57b3b9dfe1f66ec5141c1bc4ff",
+  "ssl":{"steps":4000,"save":1000,"global":224,"local":98,"crops":[2,8],"scales":[[0.32,1],[0.05,0.32]],"blur":[0,0.9,0.5],"solarize":0.2,"gray":0.2,"micro":16,"accum":8,"batch":128,"amp":"bf16","warmup":100,"lr":0.00007071067811865475,"wd":[0.04,0.2],"momentum":[0.994,1],"temp":[0.04,0.07],"patch_multiplier":0.2,"clip":3,"koleo":0.1,"ibot":1,"prototypes":65536},
+  "readout":{"C":1,"bootstrap":1000,"alpha":0.05,"margin_pp":1,"dual_pp":1.5,"prefix_pp":2,"epochs":20,"bs":64,"lr":0.003,"wd":0.0001},
+  "e1":{"weight":0.25,"scale":5,"temperature":0.1,"warmup":500,"warn":0.02},
+  "e2":{"weight":0.2,"warmup":500,"clip":"9f341de24bfb00180f1b847274256e9b65a3a32e","sha256":"52cc993c5c5ff962bd0c60931874bc001e7e9b41666a385530f4a036294576be"},
+  "e3":{"box":0.2,"inside":0.15,"separate":0.05,"min_area":0.3,"coverage":[0.15,0.2],"warmup":500,"scale":5},
+  "e4":{"scale":[0.85,1.15],"angle":3,"shift":0.02,"shift_sd":0.1,"solarize":0,"gray":0},
+  "e5":{"weight":0.25,"dims":[384,2048,2048,4096],"std":1,"epsilon":0.0001,"check_gib":22},
+  "e6":{"steps":300,"shots":[1,5,20,50],"seeds":[42,43,44],"refresh":50,"batch":4,"tokens":100,"rank":16,"lr":0.0001,"scale":0.001,"support":{"rab":100,"att":100,"krd":100,"pcm":200}},
+  "e7":{"bm":0.12,"translate":0.25,"offset":0.2,"mosaic":0.25,"rasa":8,"fit":10000},
+  "e8":{"weight":0.5,"teacher_step":0,"clean":16},
+  "e9":{"widths":[96,192,384],"codes":[4096,16384,65536]}
+}
