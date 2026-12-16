@@ -1,0 +1,36 @@
+{
+  "counts": {
+    "tasks": 0,
+    "lines": 0,
+    "notes": 0,
+    "decisions": 0,
+    "constraints": 0,
+    "research": 0,
+    "infra": 0,
+    "papers": 0,
+    "cards": 0,
+    "checks": 0
+  },
+  "files": {
+    "BOARD.md": "617e0e9c3787011287c57f4b19f7b1d60e75f8582f31f853d1ae107024c2525e",
+    "README.md": "c8173e14a6335c532eb1a4ee48fafd2a1eeab42552a6b20f2713f566b0bf95f8",
+    "context/data-checks.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/datasets.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/focus.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/gradients.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/handoffs.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/notes.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/packs.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "context/project.json": "8465151a58ecb6e09d7c9f9bf36770380abe0fc1b1d452185c76e30d70148db7",
+    "context/withdrawn.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "context/withheld.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "research/CONSTRAINTS.md": "97bfdd3534ddefa0f0c4d42f1cf6c0db2303c529e98004fe00cedc7a89dbb400",
+    "research/charter.md": "116893c91b4fda6e7fe3423b7e873370542bd3686808fc1e4ea23882f91a9b03",
+    "research/constraints.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "research/lit/cards.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "research/lit/inbox.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "research/lit/library.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "research/requests.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "research/shared.md": "88b5710e9341384de038eb13dcec168021bc3ca569edb8ee594a40f3ac7f8447"
+  }
+}
