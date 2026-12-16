@@ -19,4 +19,51 @@
 
 ## 数据集
 
-- 还没有数据集笔记
+- [Acevedo PBC](datasets/acevedo-pbc.md)：外周血单细胞，8 个类别目录 · 17,092 张 · data.mendeley.com
+- [ALLocate 2026 public subset](datasets/allocate-2026-public-subset.md)：去标识公开子集，20 幅视野 · 20 张 · zenodo.org
+- [AML-Hehr](datasets/aml-hehr.md)：189 名患者，4 种 AML 亚型及对照 · 81,214 张 · cancerimagingarchive.net
+- [AML-Matek](datasets/aml-matek.md)：15 类外周血单细胞 · 18,365 张 · cancerimagingarchive.net
+- [APL-AML](datasets/apl-aml.md)：10 张解码失败 ｜ 106 名患者，APL 与 AML · 25,714 张 · doi.org
+- [Aslan BCDD](datasets/aslan-bcdd.md)：红细胞和白细胞混合视野 · 100 张 · github.com
+- [BBBC041Seg](datasets/bbbc041seg.md)：混合血细胞原图与掩膜 · 1,328 张 · github.com
+- [BCCD](datasets/bccd.md)：红细胞、白细胞和血小板检测 · 364 张 · github.com
+- [Bio-Net](datasets/bio-net.md)：跨划分重复 133 组 ｜ 4 类分类图与混合检测图 · 7,561 张 · github.com
+- [Blood5 2026](datasets/blood5-2026.md)：跨划分重复 447 组 · 上游已加工 ｜ 五类成熟白细胞 · 25,872 张 · zenodo.org
+- [BloodMNIST](datasets/bloodmnist.md)：跨划分重复 9 组 · 上游已加工 ｜ 8 类，28 像素发布版 · 17,092 张 · zenodo.org
+- [BM-Cells49](datasets/bm-cells49.md)：骨髓视野，49 类实例 · 2,466 张 · doi.org
+- [BMC](datasets/bmc.md)：跨划分重复 1 组 · 上游已加工 ｜ 骨髓细胞，21 类，HF 分发版 · 171,374 张 · huggingface.co
+- [BMCD-FGCD](datasets/bmcd-fgcd.md)：跨划分重复 134 组 ｜ 骨髓细胞，32 种实见目录码 · 92,335 张 · github.com
+- [BoneMarrowWSI Pediatric 2026 v6](datasets/bonemarrowwsi-pediatric-2026-v6.md)：全片未到齐 ｜ 114 份 DICOM 标注 · IDC v25
+- [C-NMC 2019](datasets/c-nmc-2019.md)：跨划分重复 6 组 ｜ ALL 与正常细胞挑战赛 · 15,114 张 · cancerimagingarchive.net
+- [cAItomorph](datasets/caitomorph.md)：仅测试 ｜ 患者级测试集，409 人、18 种细诊断 · 201,560 张 · nefeli.helmholtz-munich.de
+- [CytoData](datasets/cytodata.md)：有划分的 4,994 张与大量候选图 · 558,762 张 · pmc.ncbi.nlm.nih.gov
+- [CytologIA](datasets/cytologia.md)：跨划分重复 53 组 ｜ 23 类血涂片，75,437 个框 · 69,168 张 · data.gouv.fr
+- [Haemorasis](datasets/haemorasis.md)：原片抽查 ｜ 353 张大幅血涂片 TIFF · EBI
+- [HemBLIP annotation CSV](datasets/hemblip-annotation-csv.md)：跨划分重复 1 组 ｜ 文本扩展，14,659 条主表记录与 185 条图谱记录 · 7,037 条匹配 · arxiv.org
+- [HRLS](datasets/hrls.md)：9 个目录类的高分辨率血细胞 · 16,027 张 · figshare.com
+- [KRD-WBC](datasets/krd-wbc.md)：3 行 ID 错拼 ｜ 5 类白细胞，600 对图像与掩膜 · 600 张 · data.mendeley.com
+- [KU-Optofil PBC](datasets/ku-optofil-pbc.md)：13 个类别目录，276 个患者编号 · 31,488 张 · zenodo.org
+- [LeukemiaAttri](datasets/leukemiaattri.md)：跨划分重复 3 组 ｜ 11 个采集条件的显微图与属性 · 25,780 张 · drive.google.com
+- [LISC](datasets/lisc.md)：上游已加工 ｜ 维护者发布的裁剪版，5 类 · 257 张 · users.cecs.anu.edu.au
+- [LLC 2024 v2](datasets/llc-2024-v2.md)：按 0、1、9999 三个代码分组 · 17,826 张 · data.mendeley.com
+- [LZF5411 WBC Detection](datasets/lzf5411-wbc-detection.md)：2 个零面积框 · 上游已加工 ｜ 整合检测集，5 类白细胞 · 4,983 张 · github.com
+- [MDS-BM](datasets/mds-bm.md)：骨髓形态图，32 种目录标签 · 25,009 张 · nature.com
+- [MLL23](datasets/mll23.md)：18 个外周血形态类别 · 41,621 张 · zenodo.org
+- [Multi-focus WBC](datasets/multi-focus-wbc.md)：34,957 个编号组，每组 10 个焦面 · 349,570 张 · nature.com
+- [Neutrophil Abnormalities Barrera 2024](datasets/neutrophil-abnormalities-barrera-2024.md)：7 种中性粒细胞相关目录码 · 5,605 张 · data.mendeley.com
+- [NuClick-WBC](datasets/nuclick-wbc.md)：白细胞分割，含重叠场景 · 1,470 张 · github.com
+- [PCMMD](datasets/pcmmd.md)：检测视野和浆细胞分割两部分 · 4,402 张 · data.mendeley.com
+- [Raabin Leukemia](datasets/raabin-leukemia.md)：4 种白血病来源的显微视野 · 12,549 张 · raabindata.com
+- [Raabin-WBC](datasets/raabin-wbc.md)：双标裁剪与两台显微镜原始视野 · 37,569 张 · raabindata.com
+- [RV-PBS](datasets/rv-pbs.md)：独立列出的分类图及混合视野 · 902 张 · figshare.com
+- [SegPC 2021](datasets/segpc-2021.md)：浆细胞分割，775 张输入视野 · 775 张 · kaggle.com
+- [SN-AM](datasets/snam.md)：ALL 与 MM 染色归一化图 · 61 张 · cancerimagingarchive.net
+- [SSLSeg](datasets/sslseg.md)：两组白细胞分割数据 · 400 张 · github.com
+- [TXL-PBC](datasets/txl-pbc.md)：上游已加工 ｜ 混合血细胞检测，三类 · 1,260 张 · github.com
+- [UNIVALI 2026](datasets/univali-2026.md)：上游已加工 ｜ 14 类白细胞，13,026 条多边形 · 11,651 张 · zenodo.org
+- [Warty Pig](datasets/warty-pig.md)：上游已加工 ｜ 猪血原始视野，HF 分发版 · 285 张 · huggingface.co
+- [WBC-Mor-VQA](datasets/wbc-mor-vqa.md)：另有跨划分引用 · 上游已加工 ｜ 英语与乌尔都语，107,912 条问答 · 10,256 张 · github.com
+- [WBC Segmentation](datasets/wbc-segmentation.md)：白细胞核分割，367 对图 · 367 张 · github.com
+- [WBCAtt Plus](datasets/wbcatt-plus.md)：跨划分重复 6 组 · 上游已加工 ｜ 5 类形态与像素标注 · 10,298 张 · github.com
+- [WBCAtt](datasets/wbcatt.md)：跨划分重复 6 组 ｜ PBC 形态属性，10,298 条记录 · 10,298 条匹配 · github.com
+- [WBCBench 2026](datasets/wbcbench2026.md)：访问受限 ｜ 13 类，493 个病例编号 · 101,716 张 · huggingface.co
