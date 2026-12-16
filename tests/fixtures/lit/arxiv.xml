@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/AJP92ya1Fe9O7VPjh/wvvr3+rtY</id>
+  <title>arXiv Query: search_query=all:"dark channel prior"&amp;id_list=&amp;start=0&amp;max_results=2</title>
+  <updated>2026-12-10T18:13:26Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22dark+channel+prior%22&amp;start=0&amp;max_results=2&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>2</opensearch:itemsPerPage>
+  <opensearch:totalResults>37</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2105.10192v1</id>
+    <title>Pyramid Fusion Dark Channel Prior for Single Image Dehazing</title>
+    <updated>2021-05-21T08:01:57Z</updated>
+    <link href="https://arxiv.org/abs/2105.10192v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2105.10192v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In this paper, we propose the pyramid fusion dark channel prior (PF-DCP) for single image dehazing. Based on the well-known Dark Channel Prior (DCP), we introduce an easy yet effective approach PF-DCP by employing the DCP algorithm at a pyramid of multi-scale images to alleviate the problem of patch size selection. In this case, we obtain the final transmission map by fusing transmission maps at each level to recover a high-quality haze-free image. Experiments on RESIDE SOTS show that PF-DCP not only outperforms the traditional prior-based methods with a large margin but also achieves comparable or even better results of state-of-art deep learning approaches. Furthermore, the visual quality is also greatly improved with much fewer color distortions and halo artifacts.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-05-21T08:01:57Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Qiyuan Liang</name>
+    </author>
+    <author>
+      <name>Bin Zhu</name>
+    </author>
+    <author>
+      <name>Chong-Wah Ngo</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1807.04169v1</id>
+    <title>Underwater Image Haze Removal and Color Correction with an Underwater-ready Dark Channel Prior</title>
+    <updated>2018-07-11T14:43:57Z</updated>
+    <link href="https://arxiv.org/abs/1807.04169v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1807.04169v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Underwater images suffer from extremely unfavourable conditions. Light is heavily attenuated and scattered. Attenuation creates change in hue, scattering causes so called veiling light. General state of the art methods for enhancing image quality are either unreliable or cannot be easily used in underwater operations. On the other hand there is a well known method for haze removal in air, called Dark Channel Prior. Even though there are known adaptations of this method to underwater applications, they do not always work correctly. This work elaborates and improves upon the initial concept presented in [1]. A modification to the Dark Channel Prior is proposed that allows for an easy application to underwater images. It is also shown that our method outperforms competing solutions based on the Dark Channel Prior. Experiments on real-life data collected within the DexROV project are also presented, showing the robustness and high performance of the proposed algorithm.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2018-07-11T14:43:57Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Tomasz Łuczyński</name>
+    </author>
+    <author>
+      <name>Andreas Birk</name>
+    </author>
+  </entry>
+</feed>

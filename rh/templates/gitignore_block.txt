@@ -1,0 +1,17 @@
+# >>> research-harness >>>
+scratch/
+.research/cache/
+.research/locks/
+**/__pycache__/
+*.pyc
+# 权重与大文件不入库（记录在 experiments/*/meta.json 的 artifacts 中）
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+experiments/*/run.log
+experiments/*/run.log.prev-*
+data/
+checkpoints/
+# <<< research-harness <<<

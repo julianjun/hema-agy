@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Harness 看板</title>
+<meta name="rh-token" content="__RH_TOKEN__">
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ee; --border: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8a8a;
+  --accent: #257de0;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --div-pos: 37,125,224; --div-neg: 236,70,71; --div-mid: #efefef;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --surface-2: #232323; --border: #333333;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+    --accent: #338ced; --div-pos: 51,140,237; --div-neg: 235,98,99; --div-mid: #383838;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919; --surface-2: #232323; --border: #333333;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+  --accent: #338ced; --div-pos: 51,140,237; --div-neg: 235,98,99; --div-mid: #383838;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { min-height: 100vh; background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.5 -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--surface-1); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+header .sub { color: var(--text-secondary); font-size: 12px; }
+nav { display: flex; gap: 4px; margin-left: auto; }
+nav button, .btn { background: none; border: 1px solid transparent; color: var(--text-secondary); padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
+nav button[aria-selected="true"] { color: var(--text-primary); background: var(--surface-2); border-color: var(--border); }
+.btn { border-color: var(--border); }
+main { padding: 16px 20px 40px; max-width: 1500px; margin: 0 auto; }
+section[hidden] { display: none; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.card h2 { font-size: 14px; margin: 0 0 10px; font-weight: 600; }
+.muted { color: var(--text-secondary); }
+.small { font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .k { color: var(--text-secondary); font-size: 12px; }
+.stages { display: flex; flex-wrap: wrap; gap: 6px; }
+.stage { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+.stage.done { color: var(--text-primary); }
+.stage.done::before { content: "✓ "; color: var(--good); font-weight: 700; }
+.stage.next { border-color: var(--accent); color: var(--text-primary); font-weight: 600; }
+.stage.next::before { content: "→ "; color: var(--accent); }
+.attn { display: grid; gap: 6px; }
+.attn-row { display: grid; grid-template-columns: 110px 90px 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+.attn-row code { font-size: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.good .dot { background: var(--good); } .warning .dot { background: var(--warning); }
+.serious .dot { background: var(--serious); } .critical .dot { background: var(--critical); }
+.neutral .dot { background: var(--text-tertiary); } .info .dot { background: var(--accent); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 600; font-size: 12px; color: var(--text-secondary); position: sticky; top: 0; background: var(--surface-1); }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface-2); }
+tbody tr.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.delta { display: block; font-size: 11px; color: var(--text-secondary); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+select, input[type=search] { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+.scroll { overflow: auto; max-height: 62vh; }
+pre { background: var(--surface-2); padding: 10px; border-radius: 8px; overflow: auto; max-height: 360px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 1000px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; font-size: 13px; }
+.kv div:nth-child(odd) { color: var(--text-secondary); }
+.list-item { padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.list-item:hover { background: var(--surface-2); }
+.id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs img { max-width: 220px; max-height: 160px; border-radius: 6px; border: 1px solid var(--border); }
+.tree { font-size: 13px; }
+.tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px dashed var(--border); }
+.tree > ul { border-left: none; padding-left: 0; }
+.tree li { margin: 4px 0; }
+.edge { color: var(--text-tertiary); font-size: 11px; margin-right: 4px; }
+.empty { color: var(--text-secondary); padding: 12px 0; }
+textarea, input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); width: 100%; }
+textarea { min-height: 70px; resize: vertical; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.small { padding: 2px 8px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > input[type=text] { flex: 1; min-width: 200px; width: auto; }
+.stack { display: grid; gap: 8px; }
+.note { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); margin-bottom: 6px; }
+.note .meta { font-size: 12px; color: var(--text-secondary); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.note .text { white-space: pre-wrap; word-break: break-word; margin: 4px 0; }
+.note.done .text { text-decoration: line-through; color: var(--text-secondary); }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--border); border-radius: 999px; padding: 1px 10px; font-size: 12px; cursor: pointer; background: none; color: var(--text-secondary); font: inherit; }
+.chip[aria-pressed="true"] { color: var(--text-primary); border-color: var(--accent); }
+.day { font-weight: 600; margin: 14px 0 6px; color: var(--text-secondary); font-size: 12px; }
+.ev { display: grid; grid-template-columns: 52px 96px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.ev:hover { background: var(--surface-2); }
+.ev .t { font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.ev .lab { font-size: 12px; white-space: nowrap; }
+.ev .why { font-size: 12px; color: var(--text-secondary); }
+.story { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.story > div { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.story .k { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+.direction { font-size: 16px; font-weight: 600; }
+.fab { position: fixed; right: 22px; bottom: 22px; z-index: 30; border-radius: 999px; padding: 10px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 40; }
+.modal.open { display: flex; }
+.modal .card { width: min(620px, 92vw); margin: 0; }
+.banner { padding: 6px 12px; font-size: 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+.cov td { text-align: center; font-size: 12px; white-space: nowrap; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--text-primary); color: var(--surface-1); padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 50; display: none; }
+.tooltip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); z-index: 20; display: none; max-width: 360px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header>
+  <div>
+    <h1 id="title">Research Harness</h1>
+    <div class="sub" id="subtitle">研究看板</div>
+  </div>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-tab="overview" aria-selected="true">总览</button>
+    <button role="tab" data-tab="journal">研究日志</button>
+    <button role="tab" data-tab="exps">实验</button>
+    <button role="tab" data-tab="trail">研究链路</button>
+    <button role="tab" data-tab="web">网页调研</button>
+    <button role="tab" data-tab="agents">协作与交接</button>
+    <button role="tab" data-tab="lit">文献与资产库</button>
+  </nav>
+  <button class="btn" id="theme" title="切换明暗">◐</button>
+</header>
+<div class="banner" id="mode-banner" hidden></div>
+<main>
+  <section id="overview">
+    <div class="card">
+      <h2>当前方向</h2>
+      <div class="direction" id="direction">（还没写方向）</div>
+      <div class="small muted" id="constraints"></div>
+      <details id="dir-form" style="margin-top:8px"><summary class="small">记录新方向 / 收敛</summary>
+        <div class="stack" style="margin-top:6px">
+          <input type="text" id="dir-text" placeholder="新的方向，一句话（例：从分割转向层间噪声的自监督去噪）">
+          <input type="text" id="dir-why" placeholder="为什么转向 / 收敛（例：复现发现泊松噪声假设不成立）">
+          <div class="row"><button class="btn primary" id="dir-save">保存方向</button><span class="small muted">历史会保留在 research/DIRECTION.md</span></div>
+        </div></details>
+    </div>
+    <div class="card"><h2>需要你处理（置顶）</h2><div class="attn" id="attention"></div></div>
+    <div class="grid2">
+      <div class="card"><h2>📌 置顶笔记与待办</h2><div id="pinned"></div></div>
+      <div class="card"><h2>研究阶段</h2><div class="stages" id="stages"></div><p class="small muted" id="nexthint"></p></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card"><h2>Baseline 复现状态</h2><div id="baselines"></div></div>
+      <div class="card"><h2>运行中的实验</h2><div id="running"></div></div>
+    </div>
+  </section>
+
+  <section id="journal" hidden>
+    <div class="grid2" style="grid-template-columns: minmax(300px, 2fr) 3fr">
+      <div class="card">
+        <h2>笔记（持久保存，Agent 开工前会读）</h2>
+        <div class="stack">
+          <div class="chips" id="j-type"></div>
+          <textarea id="j-text" placeholder="想法、收获、下一步、疑问……写大白话就行。Ctrl+Enter 保存"></textarea>
+          <input type="text" id="j-about" placeholder="关联（可选）：EXP-003, H002, I001, CARD:xxx">
+          <div class="row"><button class="btn primary" id="j-save">保存笔记</button><span class="small muted" id="j-msg"></span></div>
+        </div>
+        <div class="filters" style="margin-top:12px"><span class="small muted">筛选</span><div class="chips" id="j-filter"></div>
+          <label class="small muted"><input type="checkbox" id="j-showdone"> 含已完成</label></div>
+        <div id="j-list"></div>
+      </div>
+      <div class="card">
+        <h2>时间线：当时怎么想 → 做了什么 → 学到什么 → 下一步</h2>
+        <div class="filters"><div class="chips" id="t-filter"></div></div>
+        <div id="timeline" class="scroll" style="max-height:75vh"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exps" hidden>
+    <div class="card">
+      <div class="filters">
+        <input type="search" id="f-text" placeholder="搜索 ID / 标题 / 目的">
+        <select id="f-kind"><option value="">全部类型</option></select>
+        <select id="f-status"><option value="">全部状态</option></select>
+        <select id="f-scope" title="指标范围"><option value="">整体指标</option></select>
+        <label class="small muted">对比基准
+          <select id="f-base"><option value="">各行 compare_to</option></select>
+        </label>
+        <span class="small muted" id="exp-count"></span>
+      </div>
+      <div class="scroll"><table id="exp-table"><thead></thead><tbody></tbody></table></div>
+      <p class="small muted">差值 = 当前行 − 对比基准；▲ 表示变好、▼ 表示变差（loss / error / HD95 等按“越低越好”判断，可在 project.md 的 metric_directions 覆盖）。底色深浅与相对变化幅度成正比。</p>
+    </div>
+    <div class="card" id="exp-detail" hidden></div>
+  </section>
+
+  <section id="trail" hidden>
+    <div class="grid3">
+      <div class="card"><h2>观察 OBS</h2><div id="l-obs"></div></div>
+      <div class="card"><h2>假设 H</h2><div id="l-hyp"></div></div>
+      <div class="card"><h2>Idea</h2><div id="l-idea"></div></div>
+    </div>
+    <div class="card"><h2>决策 D</h2><div id="l-decision"></div></div>
+    <div class="card" id="trail-detail" hidden></div>
+  </section>
+
+  <section id="web" hidden>
+    <div class="grid2" style="grid-template-columns: minmax(280px, 2fr) 3fr">
+      <div>
+        <div class="card">
+          <h2>新建网页调研任务包</h2>
+          <div class="stack">
+            <select id="w-mode"></select>
+            <input type="text" id="w-topic" placeholder="主题，大白话（例：肝脏 CT 小病灶分割）">
+            <textarea id="w-extra" placeholder="补充要求（可选）：例如 只要有代码的、近三年、关注失败案例"></textarea>
+            <div class="row"><button class="btn primary" id="w-build">生成任务包</button><span class="small muted">也可以直接让 Agent 生成</span></div>
+          </div>
+        </div>
+        <div class="card"><h2>任务包</h2><div id="w-list"></div></div>
+      </div>
+      <div>
+        <div class="card" id="w-detail"><div class="empty">选择左侧任务包：复制提示词 → 交给 ChatGPT 网页版 → 把整段回复粘贴回来。</div></div>
+        <div class="card"><h2>阅读清单（已核验）</h2><div id="reading"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="agents" hidden>
+    <div class="card"><h2>任务（Spec）</h2><div class="scroll"><table id="task-table"><thead></thead><tbody></tbody></table></div></div>
+    <div class="card"><h2>跨模型交接记录（.research/handoffs）</h2><div class="scroll"><table id="ho-table"><thead></thead><tbody></tbody></table></div></div>
+    <div class="card" id="ho-detail" hidden></div>
+  </section>
+
+  <section id="lit" hidden>
+    <div class="card"><h2>顶会荣誉论文资产库（本机共享）</h2><div id="atlas"></div></div>
+    <div class="card"><h2>检索覆盖</h2><div id="lit-cov"></div></div>
+    <div class="card"><h2>检索日志</h2><div class="scroll"><table id="lit-table"><thead></thead><tbody></tbody></table></div></div>
+    <div class="card"><h2>本课题关联的方法卡片</h2><div id="lit-cards"></div></div>
+  </section>
+</main>
+<button class="btn primary fab" id="fab" title="记笔记（快捷键 n）">＋ 记笔记</button>
+<div class="modal" id="note-modal" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2>记一条笔记</h2>
+    <div class="stack">
+      <div class="chips" id="m-type"></div>
+      <textarea id="m-text" placeholder="写下此刻的想法 / 收获 / 下一步 / 疑问"></textarea>
+      <input type="text" id="m-about" placeholder="关联：EXP-003, H002 …">
+      <div class="row"><button class="btn primary" id="m-save">保存（Ctrl+Enter）</button><button class="btn" id="m-cancel">取消</button><span class="small muted" id="m-msg"></span></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="tooltip" id="tip"></div>
+</div>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+function put(el, ...kids) { el.replaceChildren(...kids.flat().filter((x) => x != null && x !== false)); }
+const api = (p) => fetch(p, { cache: "no-store" }).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
+const fileUrl = (p) => "/api/file?path=" + encodeURIComponent(p);
+const TOKEN = (document.querySelector('meta[name="rh-token"]') || {}).content || "";
+const WRITABLE = !!TOKEN && !TOKEN.startsWith("__RH_");
+async function post(path, body) {
+  if (!WRITABLE) throw new Error("看板是只读模式");
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-RH-Token": TOKEN }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j.result;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = "none"), 2600); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("已复制到剪贴板"); }
+  catch (e) { const ta = h("textarea", {}); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("已复制"); }
+}
+const NOTE_TYPES = { idea: "💡 想法", insight: "🎯 收获", todo: "➡️ 下一步", question: "❓ 疑问", note: "📝 笔记" };
+const splitIds = (s) => (s || "").split(/[,，\s]+/).map((x) => x.trim()).filter(Boolean);
+function typeChips(el, initial, onChange) {
+  let cur = initial;
+  const draw = () => put(el, Object.entries(NOTE_TYPES).map(([k, v]) => h("button", { class: "chip", "aria-pressed": String(k === cur), onclick: () => { cur = k; draw(); onChange && onChange(k); } }, v)));
+  draw();
+  return () => cur;
+}
+const fmt = (v) => typeof v === "number" ? (Math.abs(v) >= 100 || Number.isInteger(v) ? String(v) : v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")) : (v == null ? "" : String(v));
+
+const STATUS = {
+  succeeded: ["good", "成功"], supported: ["good", "支持"], decided: ["good", "已决定"], done: ["good", "完成"], ok: ["good", "ok"],
+  REPRODUCED: ["good", "已复现"], PURSUE: ["good", "PURSUE"], confirmed: ["good", "已确认"], approved: ["info", "已批准"],
+  running: ["info", "运行中"], testing: ["info", "测试中"], in_progress: ["info", "进行中"], review: ["warning", "待验收"],
+  planned: ["neutral", "计划"], open: ["neutral", "开放"], todo: ["neutral", "待批准"], draft: ["neutral", "草稿"], pending: ["neutral", "待定"],
+  imported: ["neutral", "历史导入"], inconclusive: ["warning", "不确定"], PARTIAL: ["warning", "部分复现"], REFINE: ["warning", "REFINE"],
+  PROBE: ["warning", "PROBE"], parked: ["neutral", "搁置"], blocked: ["serious", "受阻"], failed: ["critical", "失败"], lost: ["serious", "丢失"],
+  refuted: ["critical", "被否定"], FAILED: ["critical", "复现失败"], ABANDON: ["critical", "ABANDON"], abandoned: ["critical", "放弃"],
+  timeout: ["serious", "超时"], error: ["critical", "错误"], unavailable: ["serious", "不可用"], scope_violation: ["critical", "越界"],
+  cancelled: ["neutral", "取消"], withdrawn: ["neutral", "撤回"], dismissed: ["neutral", "驳回"], explained: ["good", "已解释"],
+  critical: ["critical", "紧急"], serious: ["serious", "重要"], warning: ["warning", "待办"],
+};
+function pill(s, label) {
+  const [cls, txt] = STATUS[s] || ["neutral", s || "—"];
+  return h("span", { class: "pill " + cls }, h("span", { class: "dot" }), label || txt);
+}
+
+function verdictPill(v, prefix) {
+  const map = { supports: ["supported", "支持"], refutes: ["refuted", "推翻"], inconclusive: ["inconclusive", "不确定"], "n/a": ["neutral", "n/a"] };
+  const [k, t] = map[v] || ["neutral", v];
+  return pill(k, prefix + t);
+}
+let SUMMARY = null, EXPS = null, RESEARCH = null, HANDOFFS = null;
+const tip = $("#tip");
+function showTip(e, text) { tip.textContent = text; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 380) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+
+/* ── tabs & theme ─────────────────────────────── */
+document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
+function selectTab(t) {
+  document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === t)));
+  document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== t));
+  location.hash = t;
+  load(t);
+}
+$("#theme").addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
+  localStorage.setItem("rh-theme", document.documentElement.dataset.theme);
+});
+if (localStorage.getItem("rh-theme")) document.documentElement.dataset.theme = localStorage.getItem("rh-theme");
+
+/* ── overview ─────────────────────────────────── */
+async function loadOverview() {
+  SUMMARY = await api("/api/summary");
+  $("#title").textContent = SUMMARY.title || "(未命名课题)";
+  const m = SUMMARY.meta || {};
+  $("#subtitle").textContent = [m.task, m.domain, (m.target_venues || []).join("/")].filter(Boolean).join(" · ") || SUMMARY.project;
+  $("#direction").textContent = (SUMMARY.direction || "（还没写方向：对 Agent 说说你的兴趣、导师要求和模糊想法）") + (SUMMARY.stage_mode === "exploring" ? "  · 探索期" : "");
+  $("#constraints").textContent = [["导师", m.advisor_requirements], ["毕业", m.graduation_requirements], ["算力", m.compute], ["截止", m.deadline]]
+    .filter(([, v]) => v).map(([k, v]) => k + "：" + v).join("　");
+  const at = $("#attention"); put(at, );
+  if (!SUMMARY.attention.length) at.append(h("div", { class: "empty" }, "没有待你处理的事项。"));
+  const KIND = { decision: "决策", approval: "任务批准", review: "任务验收", violation: "越界改动", lost: "实验丢失", debt: "复盘债", courier: "待送 ChatGPT", ingest: "待入库" };
+  for (const a of SUMMARY.attention) at.append(attnRow(a, KIND));
+  const pins = [...((SUMMARY.notes || {}).pinned || []), ...(((SUMMARY.notes || {}).open_todos) || []).filter((n) => !n.pinned)];
+  put($("#pinned"), pins.length ? pins.map(noteView) : h("div", { class: "empty" }, "没有置顶笔记或待办。按 n 随手记一条。"));
+  const st = $("#stages"); put(st, );
+  const nextKey = SUMMARY.next && SUMMARY.next.key;
+  for (const s of SUMMARY.stages) st.append(h("span", { class: "stage" + (s.done ? " done" : "") + (s.key === nextKey ? " next" : ""), title: s.hint }, s.label));
+  $("#nexthint").textContent = SUMMARY.next ? "下一步：" + SUMMARY.next.hint : "所有阶段已完成。";
+  const c = SUMMARY.counts;
+  const tiles = [["观察 OBS", c.obs], ["假设 H", c.hyp], ["Idea", c.idea], ["实验总数", c.exp], ["运行中", c.exp_running || 0],
+    ["失败/丢失", (c.exp_failed || 0) + (c.exp_lost || 0)], ["笔记", (SUMMARY.notes || {}).total || 0], ["待处理事项", SUMMARY.attention.length]];
+  put($("#tiles"), ...tiles.map(([k, v]) => h("div", { class: "tile" }, h("div", { class: "v" }, v), h("div", { class: "k" }, k))));
+  const bl = Object.entries(SUMMARY.baselines || {});
+  put($("#baselines"), bl.length ? h("table", {}, h("tbody", {}, bl.map(([n, v]) => h("tr", {}, h("td", {}, n), h("td", {}, pill(v)))))) : h("div", { class: "empty" }, "还没有 baseline 对齐记录（research/baselines/<name>/config_alignment.md）。"));
+  put($("#running"), SUMMARY.running.length ? h("div", {}, SUMMARY.running.map((r) => h("div", { class: "list-item", onclick: () => { selectTab("exps"); openExp(r.id); } },
+    h("span", { class: "id" }, r.id), r.title, r.pid_state ? pill("lost", r.pid_state === "probably-lost" ? "进程已消失" : "已结束待刷新") : pill("running")))) : h("div", { class: "empty" }, "无。"));
+}
+function attnRow(a, KIND) {
+  const body = h("div", {}, h("div", {}, a.title || ""));
+  if (a.kind === "approval") {
+    body.append(h("div", { class: "small muted" }, `执行者：${a.owner || "?"} · 允许修改：${(a.write_scope || []).join(", ") || "（只读）"}`));
+    if ((a.acceptance || []).length) body.append(h("div", { class: "small muted" }, "验收：" + a.acceptance.join("；")));
+    const note = h("input", { type: "text", placeholder: "批准备注（可选）" });
+    body.append(h("div", { class: "row", style: "margin-top:6px" }, note, h("button", { class: "btn primary small", disabled: !WRITABLE, onclick: async () => {
+      if (!confirm(`批准 ${a.id}？\n批准后 ${a.owner} 可以修改：${(a.write_scope || []).join(", ")}\n（这一步代表你本人同意）`)) return;
+      try { await post(`/api/tasks/${encodeURIComponent(a.id)}/approve`, { note: note.value }); toast(a.id + " 已批准"); loadOverview(); } catch (e) { alert(e.message); }
+    } }, "批准"), h("a", { href: "#", onclick: (e) => { e.preventDefault(); selectTab("agents"); } , class: "small" }, "看任务详情")));
+  } else if (a.kind === "decision") {
+    if (a.recommendation) body.append(h("div", { class: "small muted" }, "AI 推荐：" + a.recommendation));
+    const note = h("input", { type: "text", placeholder: "你的理由（可选，但以后回看很有用）" });
+    const other = h("input", { type: "text", placeholder: "或写你自己的选择" });
+    const decide = async (opt) => {
+      if (!opt) return;
+      if (!confirm(`对 ${a.id} 拍板：${opt}？`)) return;
+      try { await post(`/api/decisions/${encodeURIComponent(a.id)}/resolve`, { option: opt, note: note.value }); toast(a.id + " 已拍板"); loadOverview(); } catch (e) { alert(e.message); }
+    };
+    body.append(h("div", { class: "row", style: "margin-top:6px" }, (a.options || []).map((o) => h("button", { class: "btn small", disabled: !WRITABLE, onclick: () => decide(String(o)) }, String(o)))),
+      h("div", { class: "row", style: "margin-top:6px" }, other, h("button", { class: "btn small primary", disabled: !WRITABLE, onclick: () => decide(other.value.trim()) }, "按我写的拍板")), note,
+      a.path ? h("a", { class: "small", href: fileUrl(a.path), target: "_blank" }, "看完整背景与证据") : null);
+  } else if (a.kind === "courier" || a.kind === "ingest") {
+    body.append(h("div", { class: "row", style: "margin-top:4px" }, h("button", { class: "btn small", onclick: () => { selectTab("web"); openPacket(a.id); } }, "打开任务包"), h("code", { class: "muted small" }, a.action)));
+  } else body.append(h("code", { class: "muted" }, a.action));
+  return h("div", { class: "attn-row" }, h("div", {}, pill(a.level, KIND[a.kind] || a.kind)), h("div", { class: "id" }, a.id), body);
+}
+$("#dir-save").addEventListener("click", async () => {
+  const text = $("#dir-text").value.trim(); if (!text) return;
+  try { await post("/api/direction", { text, why: $("#dir-why").value.trim() }); $("#dir-text").value = $("#dir-why").value = ""; $("#dir-form").open = false; toast("方向已记录"); loadOverview(); } catch (e) { alert(e.message); }
+});
+
+/* ── notes & timeline ─────────────────────────── */
+let NOTES = null, jFilter = "", tFilter = "";
+function noteView(n) {
+  const acts = WRITABLE ? h("span", { class: "row" },
+    n.type === "todo" ? h("button", { class: "btn small", onclick: () => noteOp(n.id, n.status === "done" ? "reopen" : "done") }, n.status === "done" ? "重开" : "完成") : null,
+    h("button", { class: "btn small", onclick: () => noteOp(n.id, n.pinned ? "unpin" : "pin") }, n.pinned ? "取消置顶" : "置顶"),
+    h("button", { class: "btn small", onclick: () => { const t = prompt("修改内容（旧版本会保留在日志里）", n.text); if (t != null && t.trim()) noteOp(n.id, "edit", { text: t }); } }, "改"),
+    h("button", { class: "btn small", onclick: () => { if (confirm("删除这条笔记？（日志里仍保留记录）")) noteOp(n.id, "delete"); } }, "删")) : null;
+  return h("div", { class: "note" + (n.status === "done" ? " done" : "") },
+    h("div", { class: "meta" }, h("span", { class: "id" }, n.id), NOTE_TYPES[n.type] || n.type, n.pinned ? "📌" : "", (n.about || []).length ? "⟶ " + n.about.join(", ") : "",
+      h("span", {}, (n.created || "").replace("T", " ").slice(0, 16)), n.by && n.by !== "human" ? h("span", {}, "[" + n.by + "]") : null, acts),
+    h("div", { class: "text" }, n.text), n.why ? h("div", { class: "small muted" }, "为什么：" + n.why) : null);
+}
+async function noteOp(id, op, extra) {
+  try { await post("/api/notes/" + encodeURIComponent(id), Object.assign({ op }, extra || {})); toast("已保存"); refreshNotes(); } catch (e) { alert(e.message); }
+}
+function refreshNotes() { if (current === "journal") loadJournal(); else if (current === "overview") loadOverview(); else if (current === "exps" && openExp._id) openExp(openExp._id); }
+const jType = typeChips($("#j-type"), "idea");
+async function saveNote(text, type, about, msgEl) {
+  if (!text.trim()) return false;
+  try { await post("/api/notes", { text, type, about }); if (msgEl) msgEl.textContent = "已保存 " + new Date().toLocaleTimeString(); toast("笔记已保存"); return true; }
+  catch (e) { if (msgEl) msgEl.textContent = "保存失败：" + e.message; else alert(e.message); return false; }
+}
+$("#j-save").addEventListener("click", async () => { if (await saveNote($("#j-text").value, jType(), splitIds($("#j-about").value), $("#j-msg"))) { $("#j-text").value = ""; loadJournal(); } });
+$("#j-text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#j-save").click(); });
+$("#j-showdone").addEventListener("change", () => renderNotes());
+async function loadJournal() {
+  const [ns, tl] = await Promise.all([api("/api/notes"), api("/api/timeline?limit=400")]);
+  NOTES = ns;
+  put($("#j-filter"), [["", "全部"], ...Object.entries(NOTE_TYPES)].map(([k, v]) => h("button", { class: "chip", "aria-pressed": String(k === jFilter), onclick: () => { jFilter = k; renderNotes(); loadJournalChips(); } }, v)));
+  renderNotes();
+  const kinds = { "": "全部", direction: "🧭 方向", note: "📝 笔记", exp: "🧪 实验", decision: "⚖️ 决策", idea: "💡 Idea", hyp: "🤔 假设", obs: "🔍 现象", task: "🛠 任务", handoff: "🤝 交接", web: "🌐 调研" };
+  put($("#t-filter"), Object.entries(kinds).map(([k, v]) => h("button", { class: "chip", "aria-pressed": String(k === tFilter), onclick: () => { tFilter = k; loadJournal(); } }, v)));
+  const evs = tl.filter((e) => !tFilter || e.kind === tFilter);
+  const box = $("#timeline"); put(box, );
+  let day = null;
+  for (const e of evs) {
+    const d = e.at.slice(0, 10);
+    if (d !== day) { box.append(h("div", { class: "day" }, d)); day = d; }
+    const extra = [];
+    if (e.why) extra.push(h("div", { class: "why" }, ({ exp: "为什么做：", web: "类型：", hyp: "源自：" }[e.kind] || "为什么：") + e.why));
+    if (e.verdict) extra.push(h("div", {}, verdictPill(e.verdict, "结论：")));
+    if (e.learned) extra.push(h("div", { class: "why" }, "学到：" + e.learned));
+    if (e.next) extra.push(h("div", { class: "why" }, "下一步：" + e.next));
+    if (e.kind === "note" && e.text && e.text !== e.title) extra.push(h("div", { class: "why", style: "white-space:pre-wrap" }, e.text));
+    const click = e.kind === "exp" ? () => { selectTab("exps"); openExp(e.id); } : (["obs", "hyp", "idea", "decision", "task"].includes(e.kind) ? () => { selectTab("trail"); openRecord(e.id); } : null);
+    box.append(h("div", { class: "ev", style: click ? "cursor:pointer" : "", onclick: click },
+      h("div", { class: "t" }, e.at.slice(11, 16)), h("div", { class: "lab" }, e.label),
+      h("div", {}, h("div", {}, h("span", { class: "id" }, e.id), " ", e.title, " ", e.status && !["note", "direction", "web"].includes(e.kind) ? pill(e.status) : ""), ...extra)));
+  }
+  if (!evs.length) box.append(h("div", { class: "empty" }, "还没有记录。"));
+}
+function loadJournalChips() { put($("#j-filter"), [["", "全部"], ...Object.entries(NOTE_TYPES)].map(([k, v]) => h("button", { class: "chip", "aria-pressed": String(k === jFilter), onclick: () => { jFilter = k; renderNotes(); loadJournalChips(); } }, v))); }
+function renderNotes() {
+  if (!NOTES) return;
+  const showDone = $("#j-showdone").checked;
+  const rows = NOTES.notes.filter((n) => n.type !== "direction" && (!jFilter || n.type === jFilter) && (showDone || n.status !== "done"));
+  put($("#j-list"), rows.length ? rows.map(noteView) : h("div", { class: "empty" }, "暂无笔记。"));
+}
+
+/* quick-note modal */
+const mType = typeChips($("#m-type"), "idea");
+function openNoteModal(about) {
+  if (!WRITABLE) { alert("看板是只读模式，无法记笔记"); return; }
+  $("#m-about").value = about || (current === "exps" && openExp._id) || "";
+  $("#m-msg").textContent = ""; $("#note-modal").classList.add("open"); setTimeout(() => $("#m-text").focus(), 30);
+}
+function closeNoteModal() { $("#note-modal").classList.remove("open"); }
+$("#fab").addEventListener("click", () => openNoteModal());
+$("#m-cancel").addEventListener("click", closeNoteModal);
+$("#note-modal").addEventListener("click", (e) => { if (e.target.id === "note-modal") closeNoteModal(); });
+$("#m-save").addEventListener("click", async () => { if (await saveNote($("#m-text").value, mType(), splitIds($("#m-about").value), $("#m-msg"))) { $("#m-text").value = ""; closeNoteModal(); refreshNotes(); } });
+$("#m-text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#m-save").click(); if (e.key === "Escape") closeNoteModal(); });
+addEventListener("keydown", (e) => { if (e.key === "n" && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openNoteModal(); } });
+
+/* ── experiments ──────────────────────────────── */
+function metricOf(row, scope, k) {
+  const m = row.metrics || {};
+  const src = scope ? ((m.slices || {})[scope] || {}) : (m.overall || {});
+  const v = src[k];
+  return typeof v === "number" ? v : (v != null && !isNaN(+v) ? +v : null);
+}
+function deltaCell(v, b, dir, metric) {
+  const td = h("td", { class: "num" }, fmt(v));
+  if (v == null || b == null) return td;
+  const d = v - b;
+  const better = dir === "lower" ? d < 0 : d > 0;
+  const rel = Math.abs(d) / (Math.abs(b) || 1);
+  const alpha = d === 0 ? 0 : Math.min(0.55, 0.12 + rel * 2.2);
+  if (d !== 0) td.style.background = `rgba(var(${better ? "--div-pos" : "--div-neg"}), ${alpha.toFixed(3)})`;
+  td.append(h("span", { class: "delta" }, d === 0 ? "±0" : (better ? "▲ " : "▼ ") + (d > 0 ? "+" : "") + fmt(+d.toFixed(5))));
+  td.addEventListener("mousemove", (e) => showTip(e, `${metric}: ${fmt(v)}  基准 ${fmt(b)}  差值 ${(d > 0 ? "+" : "") + fmt(+d.toFixed(6))}（${(rel * 100).toFixed(1)}%，${dir === "lower" ? "越低越好" : "越高越好"}）`));
+  td.addEventListener("mouseleave", hideTip);
+  return td;
+}
+async function loadExps() {
+  EXPS = await api("/api/experiments");
+  const kinds = [...new Set(EXPS.rows.map((r) => r.kind))], stats = [...new Set(EXPS.rows.map((r) => r.status))];
+  const fill = (sel, vals, first) => { const cur = sel.value; sel.replaceChildren(h("option", { value: "" }, first), ...vals.map((v) => h("option", { value: v }, v))); sel.value = vals.includes(cur) ? cur : ""; };
+  fill($("#f-kind"), kinds, "全部类型"); fill($("#f-status"), stats, "全部状态");
+  fill($("#f-scope"), EXPS.slices, "整体指标");
+  const base = $("#f-base"), cur = base.value;
+  base.replaceChildren(h("option", { value: "" }, "各行 compare_to"), ...EXPS.rows.map((r) => h("option", { value: r.id }, r.id + " " + (r.title || "").slice(0, 24))));
+  base.value = cur;
+  renderExps();
+}
+function renderExps() {
+  const q = $("#f-text").value.trim().toLowerCase(), kind = $("#f-kind").value, stt = $("#f-status").value, scope = $("#f-scope").value, base = $("#f-base").value;
+  const byId = Object.fromEntries(EXPS.rows.map((r) => [r.id, r]));
+  const rows = EXPS.rows.filter((r) => (!kind || r.kind === kind) && (!stt || r.status === stt) &&
+    (!q || [r.id, r.title, r.purpose, r.hypothesis].join(" ").toLowerCase().includes(q)));
+  const metrics = EXPS.metrics.filter((k) => rows.some((r) => metricOf(r, scope, k) != null));
+  put($("#exp-table thead"), h("tr", {}, h("th", {}, "ID"), h("th", {}, "标题"), h("th", {}, "类型"), h("th", {}, "状态"), h("th", {}, "假设"),
+    h("th", {}, "对比"), ...metrics.map((k) => h("th", { class: "num" }, k + (EXPS.directions[k] === "lower" ? " ↓" : " ↑"))), h("th", {}, "结论")));
+  const tb = $("#exp-table tbody"); put(tb, );
+  for (const r of rows) {
+    const refId = base || r.compare_to, ref = refId && refId !== r.id ? byId[refId] : null;
+    const tr = h("tr", { "data-id": r.id, onclick: () => openExp(r.id) },
+      h("td", { class: "id" }, r.id), h("td", {}, r.title || "", r.legacy_path ? h("span", { class: "small muted" }, "  (历史导入)") : null),
+      h("td", {}, r.kind), h("td", {}, r.pid_state === "probably-lost" ? pill("lost", "进程消失") : pill(r.status)), h("td", { class: "id" }, r.hypothesis || ""),
+      h("td", { class: "id" }, ref ? ref.id : ""),
+      ...metrics.map((k) => ref ? deltaCell(metricOf(r, scope, k), metricOf(ref, scope, k), EXPS.directions[k], k) : h("td", { class: "num" }, fmt(metricOf(r, scope, k)))),
+      h("td", { title: r.conclusion_text || "" }, r.verdict ? verdictPill(r.verdict, "") : (["succeeded", "failed", "lost"].includes(r.status) ? pill("warning", "未复盘") : "")));
+    tb.append(tr);
+  }
+  $("#exp-count").textContent = `${rows.length} / ${EXPS.rows.length} 个实验`;
+  if (!rows.length) tb.append(h("tr", {}, h("td", { colspan: 7 + metrics.length, class: "empty" }, "没有实验。用 rh exp new --purpose … 登记第一个实验。")));
+}
+["#f-text", "#f-kind", "#f-status", "#f-scope", "#f-base"].forEach((s) => $(s).addEventListener("input", renderExps));
+
+async function openExp(id) {
+  openExp._id = id;
+  document.querySelectorAll("#exp-table tr.sel").forEach((x) => x.classList.remove("sel"));
+  const row = document.querySelector(`#exp-table tr[data-id="${CSS.escape(id)}"]`); if (row) row.classList.add("sel");
+  const box = $("#exp-detail"); box.hidden = false; put(box, h("div", { class: "muted" }, "加载中…"));
+  let d, story; try { [d, story] = await Promise.all([api("/api/experiments/" + encodeURIComponent(id)), api("/api/story/" + encodeURIComponent(id))]); } catch (e) { put(box, h("div", {}, "加载失败：" + e.message)); return; }
+  const m = d.meta, met = m.metrics || {}, arts = m.artifacts || {};
+  const hyp = story.hypothesis;
+  const storyBox = h("div", {}, h("div", { class: "story" },
+      h("div", {}, h("div", { class: "k" }, "① 为什么做"), story.why || "（未写目的）"),
+      h("div", {}, h("div", { class: "k" }, "② 想验证的假设与判据"), hyp ? [h("span", { class: "id" }, hyp.id + " "), hyp.statement || "", hyp.support ? h("div", { class: "small muted" }, "支持判据：" + hyp.support) : null, hyp.refute ? h("div", { class: "small muted" }, "推翻判据：" + hyp.refute) : null] : "（未关联假设）"),
+      h("div", {}, h("div", { class: "k" }, "③ 结论"), story.verdict ? verdictPill(story.verdict, "") : (["succeeded", "failed", "lost"].includes(story.status) ? pill("warning", "还没复盘") : pill(story.status))),
+      h("div", {}, h("div", { class: "k" }, "④ 学到了什么"), story.learned || "（复盘后填写：rh exp close）"),
+      h("div", {}, h("div", { class: "k" }, "⑤ 下一步"), story.next || "—")),
+    h("div", { class: "row" }, h("h2", { style: "margin:0" }, "关于这个实验的笔记"), h("button", { class: "btn small", disabled: !WRITABLE, onclick: () => openNoteModal(id) }, "＋ 记一条")),
+    h("div", { style: "margin-top:6px" }, (story.notes || []).length ? story.notes.map(noteView) : h("div", { class: "empty" }, "还没有笔记。")));
+  const kv = (pairs) => h("div", { class: "kv" }, pairs.filter(([, v]) => v != null && v !== "").flatMap(([k, v]) => [h("div", {}, k), h("div", {}, v)]));
+  const sliceNames = Object.keys(met.slices || {}), sliceMetrics = [...new Set(sliceNames.flatMap((s) => Object.keys(met.slices[s])))];
+  const imgs = (list) => h("div", { class: "thumbs" }, (list || []).map((p) => {
+    const path = p.startsWith(m._dir) || p.startsWith("experiments/") || p.startsWith("research/") ? p : m._dir + "/" + p;
+    return /\.(png|jpe?g|gif|webp|svg)$/i.test(path) ? h("a", { href: fileUrl(path), target: "_blank" }, h("img", { src: fileUrl(path), alt: path, loading: "lazy" })) : h("a", { href: fileUrl(path), target: "_blank" }, path);
+  }));
+  put(box, 
+    h("h2", {}, `${m.id} · ${m.title}`), h("p", {}, pill(m.status), " ", m.conclusion && m.conclusion.verdict ? verdictPill(m.conclusion.verdict, "判定：") : ""),
+    storyBox, h("h2", { style: "margin-top:12px" }, "运行细节"),
+    h("div", { class: "grid2" },
+      h("div", {}, kv([["目的", m.purpose], ["假设", m.hypothesis], ["Baseline", m.baseline], ["对比", m.compare_to], ["命令", m.command ? h("code", {}, m.command) : null],
+        ["Git", m.git && m.git.commit ? `${m.git.branch || ""} @ ${m.git.commit.slice(0, 10)}${m.git.dirty ? "（有未提交改动，patch 已存档）" : ""}` : "（不是 git 仓库，无法追溯代码版本）"],
+        ["数据集", m.dataset ? `${m.dataset.name}${m.dataset.version ? "@" + m.dataset.version : ""}` : null], ["主机/GPU", m.env ? `${m.env.host} · CUDA_VISIBLE_DEVICES=${m.env.cuda_visible_devices ?? "-"}` : null],
+        ["开始/结束", [m.started, m.ended].filter(Boolean).join(" → ")], ["负责人", m.owner], ["历史路径", m.legacy_path]])),
+      h("div", {}, h("h2", {}, "整体指标"), kv(Object.entries(met.overall || {}).map(([k, v]) => [k, fmt(v)])),
+        sliceNames.length ? h("div", {}, h("h2", { style: "margin-top:10px" }, "切片指标"), h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "切片"), ...sliceMetrics.map((k) => h("th", { class: "num" }, k)))),
+          h("tbody", {}, sliceNames.map((s) => h("tr", {}, h("td", {}, s), ...sliceMetrics.map((k) => h("td", { class: "num" }, fmt(met.slices[s][k])))))))) : null)),
+    m.conclusion ? h("div", {}, h("h2", { style: "margin-top:12px" }, "结论"), h("p", {}, m.conclusion.text || String(m.conclusion)),
+      m.conclusion.next ? h("p", { class: "muted" }, "下一步：" + m.conclusion.next) : null,
+      h("p", { class: "small muted" }, `${m.conclusion.by || ""} @ ${(m.conclusion.at || "").replace("T", " ").slice(0, 16)}`)) : null,
+    m.error_summary ? h("div", {}, h("h2", { style: "margin-top:12px" }, "错误摘要"), h("pre", {}, m.error_summary)) : null,
+    Object.keys(m.params || {}).length ? h("details", {}, h("summary", {}, `配置参数（${Object.keys(m.params).length}）`), h("pre", {}, Object.entries(m.params).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join("\n"))) : null,
+    (arts.badcases || []).length ? h("div", {}, h("h2", { style: "margin-top:12px" }, "Bad cases"), imgs(arts.badcases)) : null,
+    (arts.figures || []).length ? h("div", {}, h("h2", { style: "margin-top:12px" }, "图"), imgs(arts.figures)) : null,
+    h("details", { open: m.status === "running" || m.status === "failed" }, h("summary", {}, "日志末尾（run.log）"), h("pre", {}, d.log_tail || "（无日志）")),
+    h("details", {}, h("summary", {}, `文件（${d.files.length}）`), h("div", {}, d.files.map((f) => h("div", {}, h("a", { href: fileUrl(f.path), target: "_blank" }, f.path), h("span", { class: "small muted" }, `  ${(f.size / 1024).toFixed(1)} KB`))))),
+  );
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ── research trail ───────────────────────────── */
+async function loadTrail() {
+  RESEARCH = await api("/api/research");
+  const item = (r, extra) => h("div", { class: "list-item", onclick: () => openRecord(r.id) }, h("span", { class: "id" }, r.id), h("span", { style: "flex:1" }, r.title || ""), extra);
+  const fill = (sel, rows, f) => $(sel).replaceChildren(...(rows.length ? rows.map(f) : [h("div", { class: "empty" }, "暂无")]));
+  fill("#l-obs", RESEARCH.obs, (r) => item(r, h("span", {}, r.systematic ? pill("warning", "系统性") : "", " ", pill(r.status))));
+  fill("#l-hyp", RESEARCH.hyp, (r) => item(r, pill(r.status)));
+  fill("#l-idea", RESEARCH.idea, (r) => item(r, pill(r.verdict || r.status)));
+  fill("#l-decision", RESEARCH.decision, (r) => item(r, h("span", {}, r.blocking && r.status === "open" ? pill("critical", "阻塞") : "", " ", pill(r.status), r.decided_option ? " → " + r.decided_option : "")));
+}
+function citedBy(id) {
+  const re = new RegExp("(^|[^A-Za-z0-9_-])" + id.replace(/[-:]/g, "\\$&") + "(?![0-9])");
+  const out = [];
+  for (const kind of ["obs", "hyp", "idea", "decision", "task"]) for (const r of RESEARCH[kind] || []) {
+    if (r.id === id) continue;
+    const rest = Object.entries(r).filter(([k]) => !["id", "_path", "title", "created", "updated"].includes(k));
+    if (re.test(JSON.stringify(rest))) out.push(r);
+  }
+  return out;
+}
+async function openRecord(id) {
+  const box = $("#trail-detail"); box.hidden = false; put(box, h("div", { class: "muted" }, "加载中…"));
+  let t; try { t = await api("/api/trail/" + encodeURIComponent(id)); } catch (e) { put(box, h("div", {}, "加载失败：" + e.message)); return; }
+  const by = Object.fromEntries(t.nodes.map((n) => [n.id, n])), kids = {};
+  for (const e of t.edges) (kids[e.from] = kids[e.from] || []).push(e);
+  const node = (rid, field, seen) => {
+    const n = by[rid] || { title: "?" };
+    const li = h("li", {}, field ? h("span", { class: "edge" }, field) : null, h("span", { class: "id" }, rid), " ", n.title || "", " ", (n.verdict || n.status) ? pill(n.verdict || n.status) : "");
+    if (!seen.has(rid) && (kids[rid] || []).length) li.append(h("ul", {}, kids[rid].map((e) => node(e.to, e.field, new Set([...seen, rid])))));
+    return li;
+  };
+  const back = citedBy(id);
+  put(box, h("h2", {}, `${id} 的证据链`), h("p", { class: "small muted" }, "向下展开 = 它依据的证据（来源）；CLI：rh trail " + id),
+    h("div", { class: "tree" }, h("ul", {}, node(id, "", new Set()))),
+    h("h2", { style: "margin-top:12px" }, "引用它的记录"),
+    back.length ? h("div", {}, back.map((r) => h("div", { class: "list-item", onclick: () => openRecord(r.id) }, h("span", { class: "id" }, r.id), r.title, pill(r.verdict || r.status)))) : h("div", { class: "empty" }, "无"),
+    by[id] && by[id].kind !== "exp" ? h("p", { class: "small" }, h("a", { href: fileUrl(((RESEARCH[by[id].kind] || []).find((r) => r.id === id) || {})._path || ""), target: "_blank" }, "打开原始记录")) : null);
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ── agents & handoffs ────────────────────────── */
+async function loadAgents() {
+  if (!RESEARCH) RESEARCH = await api("/api/research");
+  HANDOFFS = await api("/api/handoffs");
+  const tasks = RESEARCH.task;
+  put($("#task-table thead"), h("tr", {}, ["ID", "标题", "负责", "状态", "写权限范围", "批准"].map((x) => h("th", {}, x))));
+  put($("#task-table tbody"), ...(tasks.length ? tasks.map((t) => h("tr", { onclick: () => window.open(fileUrl(t._path), "_blank") },
+    h("td", { class: "id" }, t.id), h("td", {}, t.title), h("td", {}, t.owner || "-"), h("td", {}, pill(t.status)),
+    h("td", { class: "small" }, (Array.isArray(t.write_scope) ? t.write_scope : [t.write_scope]).filter(Boolean).join(", ") || "（只读）"),
+    h("td", { class: "small" }, t.approved_by ? `${t.approved_by} @ ${(t.approved_at || "").slice(0, 16)}` : "—"))) : [h("tr", {}, h("td", { colspan: 6, class: "empty" }, "暂无任务"))]));
+  put($("#ho-table thead"), h("tr", {}, ["时间", "调用方 → 档位", "目的", "权限", "任务", "状态", "耗时", "改动"].map((x) => h("th", {}, x))));
+  put($("#ho-table tbody"), ...(HANDOFFS.length ? HANDOFFS.map((x) => h("tr", { onclick: () => openHandoff(x) },
+    h("td", { class: "small" }, (x.started || "").replace("T", " ").slice(0, 19)), h("td", {}, `${x.caller || "?"} → ${x.tier}`, h("span", { class: "small muted" }, x.persona ? ` (${x.persona})` : "")),
+    h("td", {}, x.purpose || ""), h("td", {}, x.access === "read-only" ? "只读" : "可写"), h("td", { class: "id" }, x.task || ""),
+    h("td", {}, pill(x.status)), h("td", { class: "num" }, x.duration_sec != null ? x.duration_sec + "s" : ""),
+    h("td", { class: "small" }, (x.scope_violations || []).length ? pill("critical", "越界 " + x.scope_violations.length) : ((x.changed_files || []).length ? (x.changed_files.length + " 个文件") : "")))) : [h("tr", {}, h("td", { colspan: 8, class: "empty" }, "还没有跨模型调用记录"))]));
+}
+async function openHandoff(x) {
+  const box = $("#ho-detail"); box.hidden = false;
+  const base = ".research/handoffs/" + x.id + "/";
+  const get = (f) => fetch(fileUrl(base + f)).then((r) => (r.ok ? r.text() : "（无）"));
+  const [req, resp] = await Promise.all([get("request.md"), get("response.md")]);
+  put(box, h("h2", {}, `交接 ${x.id}`), h("p", {}, pill(x.status), ` ${x.tier} · ${x.model || ""} · effort=${x.effort || ""} · thread=${x.thread_id || "-"}`),
+    x.error ? h("pre", {}, x.error) : null,
+    (x.scope_violations || []).length ? h("p", {}, pill("critical", "越界改动"), " " + x.scope_violations.join(", ")) : null,
+    h("div", { class: "grid2" }, h("div", {}, h("h2", {}, "请求 request.md"), h("pre", {}, req)), h("div", {}, h("h2", {}, "回答 response.md"), h("pre", {}, resp))));
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ── literature ───────────────────────────────── */
+async function loadLit() {
+  if (!RESEARCH) RESEARCH = await api("/api/research");
+  const cov = RESEARCH.lit_coverage || { items: [] };
+  const lvl = { PASS: "good", WARN: "warning", FAIL: "critical" };
+  put($("#lit-cov"), ...cov.items.map((i) => h("div", { style: "margin:3px 0" }, pill(lvl[i.level] || "neutral", i.level), " ", i.msg)));
+  put($("#lit-table thead"), h("tr", {}, ["ID", "路线", "标题 / 抽象", "结果", "入选", "筛选"].map((x) => h("th", {}, x))));
+  const ROUTE = { "same-track": "同赛道", failure: "失败现象", "cross-domain": "跨域抽象" };
+  put($("#lit-table tbody"), ...(RESEARCH.lit.length ? RESEARCH.lit.map((l) => h("tr", { onclick: () => window.open(fileUrl(l._dir + "/log.md"), "_blank") },
+    h("td", { class: "id" }, l.id), h("td", {}, ROUTE[l.route] || l.route), h("td", {}, l.title, l.abstraction ? h("div", { class: "small muted" }, "抽象：" + l.abstraction) : null),
+    h("td", { class: "num" }, l.n_results), h("td", { class: "num" }, (l.picked || []).length), h("td", {}, l.screened ? pill("done", "已筛完") : pill("warning", "未筛完")))) : [h("tr", {}, h("td", { colspan: 6, class: "empty" }, "还没有检索日志：rh lit search --route …"))]));
+  put($("#lit-cards"), ...(RESEARCH.cards.length ? RESEARCH.cards.map((c) => h("div", { class: "list-item" }, h("span", { class: "id" }, c.id), c.title, h("span", { class: "small muted" }, c.why || ""))) : [h("div", { class: "empty" }, "暂无（rh cards link <slug>）")]));
+}
+
+/* ── web research courier ─────────────────────── */
+let WEB = null;
+async function loadWeb() {
+  WEB = await api("/api/web");
+  const sel = $("#w-mode"), cur = sel.value;
+  sel.replaceChildren(...Object.entries(WEB.modes).map(([k, v]) => h("option", { value: k }, v)));
+  if (cur) sel.value = cur;
+  const ST = { ready: ["warning", "待送 ChatGPT"], replied: ["approved", "已带回，待入库"], ingested: ["done", "已入库"] };
+  put($("#w-list"), WEB.packets.length ? WEB.packets.slice().reverse().map((p) => h("div", { class: "list-item", onclick: () => openPacket(p.id) },
+    h("span", { class: "id" }, p.id), h("span", { style: "flex:1" }, p.title, h("span", { class: "small muted" }, "  " + (WEB.modes[p.mode] || p.mode))),
+    pill((ST[p.status] || ["neutral"])[0], (ST[p.status] || [, p.status])[1]))) : h("div", { class: "empty" }, "还没有任务包。"));
+  const R = WEB.reading, STATES = { unread: "⬜ 未读", reading: "📖 在读", read: "✅ 读完", reproducing: "🔁 复现中", skip: "⏭ 跳过" };
+  const sec = [["baselines", "🎯 必读 · Baseline 候选"], ["must", "📌 必读"], ["cross", "🌉 跨领域灵感"], ["skim", "👀 略读"], ["suspect", "❌ 查无此文（不得引用）"]];
+  const box = $("#reading"); put(box, );
+  for (const [k, lab] of sec) {
+    if (!(R[k] || []).length) continue;
+    box.append(h("h2", { style: "margin-top:10px" }, lab));
+    for (const p of R[k]) {
+      const s2 = h("select", { disabled: !WRITABLE || k === "suspect" }, Object.entries(STATES).map(([v, t]) => h("option", { value: v }, t)));
+      s2.value = p.read_state || "unread";
+      s2.addEventListener("change", async () => { try { await post("/api/reading/mark", { key: p.key, state: s2.value }); toast("已更新"); } catch (e) { alert(e.message); } });
+      box.append(h("div", { class: "note" }, h("div", { class: "row" }, s2, h("b", {}, p.matched_title || p.title), h("span", { class: "small muted" }, [p.matched_venue || p.venue, p.honor].filter(Boolean).join(" · ")), p.card ? h("span", { class: "id" }, p.card) : null),
+        p.why_for_us ? h("div", { class: "small" }, "为什么读：" + p.why_for_us) : null, p.problem ? h("div", { class: "small muted" }, "解决什么：" + p.problem) : null,
+        p.code && p.code !== "none" ? h("div", { class: "small muted" }, "代码：" + p.code) : null, p.verify === "verify_pending" ? h("div", { class: "small" }, pill("warning", "尚未核验真实性")) : null));
+    }
+  }
+  if (!box.childNodes.length) box.append(h("div", { class: "empty" }, "入库后这里会出现核验过的必读清单。"));
+}
+$("#w-build").addEventListener("click", async () => {
+  const topic = $("#w-topic").value.trim(); if (!topic) { alert("先写主题"); return; }
+  try { const r = await post("/api/web/build", { mode: $("#w-mode").value, topic, extra: $("#w-extra").value }); toast(r.id + " 已生成"); $("#w-topic").value = $("#w-extra").value = ""; await loadWeb(); openPacket(r.id); } catch (e) { alert(e.message); }
+});
+async function openPacket(id) {
+  const box = $("#w-detail"); put(box, h("div", { class: "muted" }, "加载中…"));
+  let d; try { d = await api("/api/web/" + encodeURIComponent(id)); } catch (e) { put(box, h("div", {}, "加载失败：" + e.message)); return; }
+  const m = d.meta, ta = h("textarea", { style: "min-height:180px", placeholder: "在 ChatGPT 回复下方点“复制”，把整段回复粘贴到这里" });
+  const msg = h("span", { class: "small muted" });
+  put(box, h("h2", {}, `${m.id} · ${m.title}`),
+    h("ol", { class: "small" },
+      h("li", {}, "打开 ChatGPT 网页版，新建对话；有“深度研究 / Deep research”就选它，否则至少打开“搜索”。"),
+      h("li", {}, "推荐：上传 ", h("a", { href: fileUrl(d.dir + "/PACKET.md"), download: "PACKET.md" }, "PACKET.md"), "，再粘贴短提示词；不方便上传就粘贴完整提示词。"),
+      h("li", {}, "等它写完，复制整段回复，粘贴到下面保存。然后对 Agent 说：“把 " + m.id + " 入库”。")),
+    h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => copyText(d.prompt) }, "复制短提示词"), h("button", { class: "btn", onclick: () => copyText(d.full) }, "复制完整提示词（含任务包）"),
+      h("a", { class: "btn", href: fileUrl(d.dir + "/PACKET.md"), download: "PACKET.md" }, "下载 PACKET.md")),
+    h("details", { style: "margin-top:8px" }, h("summary", { class: "small" }, "预览任务包"), h("pre", {}, d.full)),
+    h("h2", { style: "margin-top:12px" }, d.reply ? "回复（已保存，可再次粘贴覆盖；旧版本会保留）" : "粘贴 ChatGPT 的回复"),
+    ta, h("div", { class: "row" }, h("button", { class: "btn primary", disabled: !WRITABLE, onclick: async () => {
+      if (!ta.value.trim()) return;
+      try { const r = await post(`/api/web/${encodeURIComponent(m.id)}/reply`, { text: ta.value }); msg.textContent = `已保存：识别到 ${r.parsed_papers} 个论文块、${r.parsed_rows} 行表格。下一步：对 Agent 说“把 ${m.id} 入库”。`; loadWeb(); }
+      catch (e) { msg.textContent = "保存失败：" + e.message; }
+    } }, "保存回复"), msg),
+    m.status === "ingested" ? h("div", { style: "margin-top:10px" }, h("p", {}, pill("done", "已入库"), ` 论文 ${m.n_papers ?? "-"} · 已核验 ${m.verified ?? "-"} · 查无此文 ${m.unverified ?? "-"} · 新卡片 ${(m.cards_created || []).length}`), d.suspects ? h("details", {}, h("summary", { class: "small" }, "可疑引用"), h("pre", {}, d.suspects)) : null) : null);
+  if (d.reply) ta.value = d.reply;
+}
+
+/* ── atlas ─────────────────────────────────────── */
+async function loadAtlas() {
+  let a; try { a = await api("/api/atlas"); } catch (e) { put($("#atlas"), h("div", { class: "empty" }, "资产库读取失败：" + e.message)); return; }
+  if (!a.exists) { put($("#atlas"), h("div", { class: "empty" }, a.hint)); return; }
+  const head = h("tr", {}, h("th", {}, "会议"), ...a.years.map((y) => h("th", {}, y)));
+  const rows = a.venues.map((v) => h("tr", {}, h("td", {}, v), ...a.years.map((y) => {
+    const c = a.cells[`${v} ${y}`], t = c.tiers || {};
+    if (!c.total) return h("td", { class: "muted" }, "· 空");
+    const ok = !c.missing.length;
+    const td = h("td", {}, pill(ok ? "ok" : "warning", ok ? "✓ 齐" : "⚠ 缺档"), h("div", { class: "small" }, `A${t.award || 0} O${t.oral || 0} S${t.spotlight || 0} H${t.highlight || 0}`), h("div", { class: "small muted" }, `共 ${c.total} · 摘要卡 ${c.digests}`));
+    td.addEventListener("mousemove", (e) => showTip(e, `${v} ${y}：来源 ${c.sources.join(", ") || "-"}；有摘要 ${c.abstracts}；缺：${c.missing.join(", ") || "无"}`));
+    td.addEventListener("mouseleave", hideTip);
+    return td;
+  })));
+  put($("#atlas"), h("p", { class: "small muted" }, `${a.db} · 共 ${a.total} 篇 · A=Award O=Oral S=Spotlight H=Highlight；⚠ 表示缺 Award/Oral 档（用 honors 任务包补）`),
+    h("div", { class: "scroll" }, h("table", { class: "cov" }, h("thead", {}, head), h("tbody", {}, rows))));
+}
+
+/* ── loading & refresh ────────────────────────── */
+const LOADERS = { overview: loadOverview, journal: loadJournal, exps: loadExps, trail: loadTrail, web: loadWeb, agents: loadAgents, lit: async () => { await Promise.all([loadLit(), loadAtlas()]); } };
+let current = "overview";
+async function load(t) {
+  current = t;
+  try { await LOADERS[t](); } catch (e) { console.error(e); const s = document.getElementById(t); if (s && !s.querySelector(".loaderr")) s.prepend(h("div", { class: "card loaderr" }, "加载失败：" + e.message)); }
+}
+if (!WRITABLE) { const b = $("#mode-banner"); b.hidden = false; b.textContent = "只读模式：笔记、批准、拍板、粘贴回复都已关闭（看板未绑定在本机地址，或用 --read-only 启动）。"; $("#fab").hidden = true; }
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t in LOADERS && t !== current) selectTab(t); });
+selectTab((location.hash || "#overview").slice(1) in LOADERS ? (location.hash || "#overview").slice(1) : "overview");
+setInterval(() => { if (!document.hidden && !document.querySelector(".modal.open") && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName) && (current === "overview" || current === "agents")) load(current); }, 15000);
+</script>
+</body>
+</html>

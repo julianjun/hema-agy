@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "research-harness",
+  "version": "0.1.0",
+  "description": "Baseline-first, diagnosis-driven dual-agent research harness for Antigravity (Carbon/Neon/Hydrogen) x Codex (Astra/Sol): config-aligned baseline reproduction, per-sample failure slicing, falsifiable probes, gated ideas, progressive method design, and an experiment ledger.",
+  "author": {
+    "name": "julianjun",
+    "url": "https://github.com/julianjun"
+  },
+  "homepage": "https://github.com/julianjun/hema-agy",
+  "repository": "https://github.com/julianjun/hema-agy",
+  "license": "MIT",
+  "logo": "assets/logo.svg",
+  "keywords": ["research", "baseline", "diagnosis", "medical-imaging", "skills", "antigravity", "codex"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Research Harness",
+        "shortDescription": "Baseline-first AI research",
+        "longDescription": "Baseline-first, diagnosis-driven research workflow with bidirectional Antigravity x Codex collaboration, human decision gates, and an auditable experiment ledger.",
+        "developerName": "julianjun",
+        "category": "Research",
+        "capabilities": ["Interactive", "Read", "Write"],
+        "defaultPrompt": [
+          "Run rh status and tell me our current research stage and next step.",
+          "Audit our baseline configuration alignment before running diagnosis."
+        ]
+      }
+    }
+  }
+}
