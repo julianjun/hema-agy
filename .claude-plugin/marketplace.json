@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "research-harness",
+  "owner": {
+    "name": "julianjun",
+    "url": "https://github.com/julianjun"
+  },
+  "metadata": {
+    "description": "Research Harness: strong baselines -> systematic failure diagnosis -> probes -> gated ideas -> method design."
+  },
+  "plugins": [
+    {
+      "name": "research-harness",
+      "source": "./",
+      "description": "Twelve research skills plus the rh-bridge MCP server (calls agy/codex with recorded handoffs). Install the rh CLI with tools/install.sh.",
+      "license": "MIT",
+      "category": "research",
+      "keywords": ["research", "baseline", "diagnosis", "skills"]
+    }
+  ]
+}

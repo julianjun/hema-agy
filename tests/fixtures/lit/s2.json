@@ -1,0 +1,4 @@
+{"total":2,"offset":0,"data":[
+{"paperId":"abc","url":"https://www.semanticscholar.org/paper/abc","title":"Single Image Haze Removal Using Dark Channel Prior","venue":"Computer Vision and Pattern Recognition","publicationVenue":{"name":"Computer Vision and Pattern Recognition"},"year":2009,"externalIds":{"DOI":"10.1109/CVPR.2009.5206515","CorpusId":1},"authors":[{"name":"Kaiming He"},{"name":"Jian Sun"}],"abstract":null,"citationCount":7000},
+{"paperId":"def","url":"https://www.semanticscholar.org/paper/def","title":"Pyramid Fusion Dark Channel Prior for Single Image Dehazing","venue":"arXiv.org","year":2021,"externalIds":{"ArXiv":"2105.10192"},"authors":[{"name":"Qiyuan Liang"}],"abstract":"In this paper ...","citationCount":3}
+]}
