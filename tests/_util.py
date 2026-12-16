@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from lab.core import P, TOOL_ROOT, atomic_write, write_json
@@ -61,6 +62,10 @@ class ProjectCase(unittest.TestCase):
         subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=str(self.root), check=True)
         subprocess.run(["git", "config", "user.name", "t"], cwd=str(self.root), check=True)
         self.p = P(self.root)
+        # Unit tests simulate both roles in a temporary project, regardless of the test runner.
+        ancestor = patch("lab.core._agent_ancestor", return_value="")
+        ancestor.start()
+        self.addCleanup(ancestor.stop)
         self._env = dict(os.environ)
         os.environ["LAB_ROOT"] = str(self.root)
         for k in list(os.environ):

@@ -71,17 +71,13 @@ class CliTest(ProjectCase):
         self.assertIn("没批准", err)
 
     def test_detached_run_records_exit_code(self):
-        import time
         rounds.new_round(self.p, "试试")
         self.write("research/rounds/R001/plan.md", PLAN)
         rounds.decide(self.p, "R001", {"E1": ("approved", "")}, via="test")
         res = runs.start(self.p, "R001", "E1", [sys.executable, "-c", "import sys; print('bye'); sys.exit(3)"],
                          data="数据集A", detach=True)
-        for _ in range(100):
-            meta = json.loads((res["dir"] / "meta.json").read_text())
-            if meta.get("status") != "running":
-                break
-            time.sleep(0.1)
+        res["supervisor"].wait(timeout=10)
+        meta = json.loads((res["dir"] / "meta.json").read_text())
         self.assertEqual(meta.get("status"), "failed")
         self.assertEqual(meta.get("exit_code"), 3)
         self.assertIn("bye", (res["dir"] / "log.txt").read_text())

@@ -30,6 +30,8 @@ if argv[:1] == ["models"]:
 
 model = argv[argv.index("--model") + 1] if "--model" in argv else "?"
 answer = "# 观察\n\n## O1 · 小目标特别差\n- **看到了什么**：0.41\n- **把握**：中\n- **涉及**：E1\n"
+if "按技能写 reply.md" in " ".join(argv):
+    answer = "# 回应\n\n" + "".join("## O%d\n- **判断**：无异议\n- **回应**：与表一致\n- **现在的说法**：已核实\n" % i for i in (1, 2))
 if mode == "empty":
     sys.exit(0)
 if mode == "quota":

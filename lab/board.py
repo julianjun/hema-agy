@@ -8,7 +8,7 @@ from typing import Any, Dict, List
 from .core import P, LabError, atomic_write, read_json, read_md, read_text, short
 from . import data, lines, rounds
 
-WHO = {"gemini": "Gemini", "codex": "Codex", "you": "你", "done": "—"}
+WHO = {"running": "运行中", "gemini": "执笔方", "codex": "Codex", "you": "你", "done": "—"}
 WHERE = {"gemini": "在 agy 里说", "codex": "在 codex 里说"}
 
 
@@ -37,13 +37,13 @@ def overview(p: P) -> Dict[str, Any]:
         except LabError:
             continue
         rows.append(s)
-        st = s["stage"]
-        if st["who"] == "you":
-            waiting.append({"round": rid, "kind": st["code"], "label": st["label"], "title": s["title"]})
+        for st in s["actions"]:
+            if st["who"] == "you":
+                waiting.append({"round": rid, "kind": st["code"], "label": st["label"], "title": s["title"]})
         d = p.round_dir(rid)
         if (d / "plan.md").is_file():
             plan = rounds.parse_plan(read_text(d / "plan.md"))
-            if plan["disputes"].strip() and st["code"] in ("approve",):
+            if plan["disputes"].strip() and any(a["code"] == "approve" for a in s["actions"]):
                 waiting.append({"round": rid, "kind": "dispute", "label": "两边还没谈拢的地方，等你拍板",
                                 "title": s["title"]})
             lint = rounds.lint_plan(p, rid, plan)
@@ -55,22 +55,29 @@ def overview(p: P) -> Dict[str, Any]:
         d = p.round_dir(rid)
         if not (d / "observations.md").is_file():
             continue
+        states = rounds.observation_states(d)
         checks = rounds.parse_check(read_text(d / "check.md"))
         replies = rounds.parse_reply(read_text(d / "reply.md"))["items"] if (d / "reply.md").is_file() else {}
         picked = {r["obs"]: r for r in lines.all_lines(p) if r.get("round") == rid}
         for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]:
             if "回收站" in o["title"]:
                 continue
+            if picked.get(o["id"], {}).get("level") == "drop":
+                continue
+            if states.get(o["id"], {}).get("code") == "check":
+                checks.pop(o["id"], None)
             rep = replies.get(o["id"], {})
             recent_obs.append({"round": rid, "id": o["id"], "title": o["title"], "sure": rep.get("sure") or o["sure"],
                                "check": checks.get(o["id"], {}).get("mark", "?" if checks else "未核对"),
                                "reply": rep.get("kind", ""), "picked": picked.get(o["id"], {}).get("level", "")})
     gem = [c for c in _recent_calls(p) if c.get("cli") == "gemini" and c.get("by") != "doctor"]
     last_ok = max([i for i, c in enumerate(gem) if c.get("status") == "ok"] + [-1])
-    failed = [c for c in gem[last_ok + 1:] if c.get("status") in ("failed", "timeout", "unavailable", "partial")][-3:]
-    turn = [dict(r["stage"], round=r["id"], title=r["title"], who_name=WHO[r["stage"]["who"]],
-                 where=WHERE.get(r["stage"]["who"], "")) for r in rows if r["stage"]["who"] != "done"]
-    return {"brief": brief(p), "rounds": rows[::-1], "turn": turn[::-1], "waiting": waiting[::-1],
+    failed = [c for c in gem[last_ok + 1:] if c.get("status") in ("failed", "timeout", "unavailable", "partial", "incomplete")][-3:]
+    turn = [dict(a, round=r["id"], title=r["title"], who_name=WHO[a["who"]], where=WHERE.get(a["who"], ""))
+            for r in reversed(rows) for a in r["actions"] if a["who"] != "done"]
+    usage = [{k: c.get(k) for k in ("at", "cli", "model", "job", "round", "sec", "status")}
+             for c in reversed(_recent_calls(p)[-8:])]
+    return {"brief": brief(p), "rounds": rows[::-1], "turn": turn, "usage": usage, "waiting": waiting[::-1],
             "recent": recent_obs[:8], "lines": lines.visible(p)[::-1][:20], "gemini_problems": failed,
             "datasets": [{k: v for k, v in n.items() if k != "body"} for n in data.notes(p)],
             "trash": _trash(p)}
@@ -106,6 +113,7 @@ def round_detail(p: P, rid: str) -> Dict[str, Any]:
     out["search"] = txt("search.md")
     if (d / "plan.md").is_file():
         plan = rounds.parse_plan(txt("plan.md"))
+        out["displayed"] = {c["id"]: rounds.card_hash(c) for c in plan["cards"]}
         out["plan"] = {k: v for k, v in plan.items() if k != "body"}
         out["plan_raw"] = plan["body"]
         out["lint"] = rounds.lint_plan(p, rid, plan) if not out["trashed"] else {}
@@ -138,7 +146,10 @@ def round_detail(p: P, rid: str) -> Dict[str, Any]:
     from .runs import list_runs
     out["runs"] = list_runs(p, rid)
     if not out["trashed"]:
-        out["stage"] = rounds.stage(p, rid)
+        out["actions"] = rounds.stages(p, rid)
+        out["stage"] = out["actions"][0]
+        out["states"] = rounds.observation_states(d)
+        out["reminders"] = rounds.reminders(p, rid)
     return out
 
 
@@ -155,7 +166,7 @@ def status_text(p: P) -> str:
         out += ["还没有任何一轮。", "开始：在 agy 里把你想弄清的事用一句话告诉 Gemini（它会运行 lab new 记下你的原话），",
                 "或者自己运行：lab new \"我想看看……\""]
     if o["turn"]:
-        out.append("现在轮到谁：")
+        out.append("当前进度和可并行处理的事")
         for t in o["turn"]:
             line = "  %s · %s：%s" % (t["round"], t["who_name"], t["label"])
             if t["say"]:
@@ -192,7 +203,17 @@ def write_index(p: P) -> None:
     L += ["- %s · %s：%s" % (t["round"], t["who_name"], t["label"]) for t in o["turn"]] or ["- 没有进行中的轮次"]
     L += ["", "## 所有轮次", "", "| 轮次 | 主题 | 状态 |", "|---|---|---|"]
     L += ["| [%s](rounds/%s/) | %s | %s |" % (r["id"], r["id"], short(r["title"], 50).replace("|", "/"),
-                                            r["stage"]["label"]) for r in o["rounds"]]
+                                            " · ".join(a["label"] for a in r["actions"])) for r in o["rounds"]]
+    changes = []
+    from .runs import list_runs
+    for row in o["rounds"]:
+        rid = row["id"]
+        for run in list_runs(p, rid):
+            if run.get("decision") and run.get("note") and run["exp"] not in rounds.trashed_exps(p, rid):
+                changes.append("- %s %s · %s · %s，见 [原问题和回答](rounds/%s/answers.json)" %
+                               (rid, run["exp"], run["started"], run["note"], rid))
+    if changes:
+        L += ["", "## 按研究员回答执行的调整", ""] + changes
     L += ["", "## 线索库", "", "研究员挑过的发现在 [LINES.md](LINES.md)（只作参考，设计新实验时先独立构思）；"
           "每条的来龙去脉（当时的实验、结果、核对）在 [leads/](leads/)。", "",
           "## 数据集", ""]

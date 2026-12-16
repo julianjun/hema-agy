@@ -44,7 +44,10 @@ def which(binary: str) -> Optional[str]:
 
 
 def forbidden(cfg: Dict[str, Any], model: str) -> bool:
-    return any(word.lower() in (model or "").lower() for word in cfg["gemini"].get("forbidden_models", ["carbon"]))
+    # agy 1.5.32 advertises this unqualified ID as "Orchestrator (Carbon)".
+    name = (model or "").strip().lower()
+    return ("carbon" in name or name == "gemini-pro-orchestrator" or
+            any(word.lower() in name for word in cfg["gemini"].get("forbidden_models", [])))
 
 
 def _ver_key(s: str):
@@ -74,7 +77,8 @@ def agy_models(p: P, binary: str) -> Optional[List[str]]:
     cache = p.local / "cache" / "agy_models.json"
     data = read_json(cache)
     if data and time.time() - data.get("t", 0) < 6 * 3600 and data.get("bin") == binary:
-        return data.get("models")
+        # Older caches kept the display label as part of the ID.
+        return parse_model_list("\n".join(data.get("models") or [])) or None
     try:
         out = subprocess.run([binary, "models"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True, timeout=30)
@@ -98,8 +102,8 @@ def parse_model_list(text: str) -> List[str]:
         pass
     out = []
     for line in text.splitlines():
-        line = line.strip()
-        if not line or line.endswith(":") or line.endswith("：") or re.match(r"(available|models?\b|可用)", line, re.I):
+        line = line.strip().split("\t", 1)[0].strip()
+        if not line or line.endswith(":") or line.endswith("：") or re.match(r"(fetching available models|available|models?\b|可用)", line, re.I):
             continue
         # drop bullets / numbering and trailing markers such as [default], (current), ← current, *
         line = re.sub(r"^([-*•>]|\d+[.)])\s+", "", line)
@@ -122,6 +126,13 @@ def codex_models() -> Optional[List[str]]:
     return list(dict.fromkeys(found)) or None
 
 
+def _neon_profile(model: str, effort: str) -> bool:
+    # Never let *high* pick XHigh, or the broad fallback select an orchestrator.
+    words = re.split(r"[^a-z0-9]+", model.lower())
+    levels = set(words) & {"none", "low", "medium", "high", "xhigh", "max"}
+    return "neon" in words and "orchestrator" not in words and (not levels or not effort or levels == {effort})
+
+
 def resolve(p: P, cli: str, job: str = "default") -> Dict[str, Any]:
     cfg = load_config(p)
     c = cfg[cli]
@@ -134,6 +145,8 @@ def resolve(p: P, cli: str, job: str = "default") -> Dict[str, Any]:
     source = "env" if env_model else ("lab.json" if model else "auto")
     if not model:
         avail = agy_models(p, exe) if cli == "gemini" else codex_models()
+        if cli == "gemini" and avail:
+            avail = [name for name in avail if _neon_profile(name, prof.get("effort", "")) and not forbidden(cfg, name)]
         model = pick(list(prof.get("models") or []), avail)
         if not model:
             raise LabError("找不到合适的%s模型（按 %s 匹配）。请在 lab.json 的 %s.%s.model 里写死模型名，"
@@ -141,6 +154,8 @@ def resolve(p: P, cli: str, job: str = "default") -> Dict[str, Any]:
                                                          prof.get("models"), cli, job))
     if forbidden(cfg, model):
         raise LabError("模型 %s 属于禁用的 Carbon 系列：任何情况下都不用。" % model)
+    if cli == "gemini" and not _neon_profile(model, prof.get("effort", "")):
+        raise LabError("无法确认 %s 是指定档位的 Neon，已停止，未调用 agy。" % model)
     return {"cli": cli, "job": job, "bin": exe, "model": model, "effort": prof.get("effort", ""),
             "source": source, "timeout": float(c.get("timeout_sec", 1800))}
 
@@ -198,20 +213,28 @@ def run_gemini(p: P, prompt: str, job: str, call_dir: Path) -> Dict[str, Any]:
         text = prompt if len(prompt.encode("utf-8")) < 100_000 else \
             "请完整阅读文件 %s（这就是本次请求的全部内容），然后按要求作答。" % prompt_file
         argv += ["-p", text, "--output-format", "json"]
-    if "--model" in caps or not caps:
-        argv += ["--model", m["model"]]
+    if "--model" not in caps:
+        raise LabError("无法确认 agy 支持 --model，已停止，避免使用默认模型。")
+    argv += ["--model", m["model"]]
     if m["effort"] and "--effort" in caps:   # on some agy versions the effort is part of the model name
         argv += ["--effort", m["effort"]]
     if "--print-timeout" in caps:            # older agy stops after 5 min and exits 0 with a partial answer
         argv += ["--print-timeout", "%dm" % max(1, int(m["timeout"] // 60))]
     ro = load_config(p)["gemini"].get("readonly_args")
     if ro is not None:
+        if any(arg.split("=", 1)[0] in ("--model", "--effort", "--settings", "--agent") for arg in ro):
+            raise LabError("readonly_args 不能覆盖已核对的 Gemini 模型和档位。")
         argv += list(ro)
     elif "--mode" in caps:
         argv += ["--mode", "plan"]  # read-only: Gemini answers, the bridge writes the file
-    for flag in ("--sandbox", "--disable-slash-commands"):
-        if flag in caps:
-            argv.append(flag)
+    if "--sandbox" in caps:
+        argv.append("--sandbox")
+    # agy 1.5.32 ignores plan mode when slash command expansion is disabled.
+    if "--mode" in argv or any(arg.startswith("--mode=") for arg in argv):
+        if "--disable-slash-commands" in argv:
+            raise LabError("agy 的 --disable-slash-commands 会使 --mode 失效，请检查 readonly_args。")
+    elif "--disable-slash-commands" in caps:
+        argv.append("--disable-slash-commands")
     env = dict(os.environ, LAB_AGENT="gemini")
     r = _run(argv, use_stdin, m["timeout"], p.root, env)
     atomic_write(call_dir / "stdout.txt", r["out"])
@@ -258,6 +281,8 @@ def run_gemini(p: P, prompt: str, job: str, call_dir: Path) -> Dict[str, Any]:
     if reported and forbidden(load_config(p), reported):
         status, err = "failed", "agy 报告实际用的是 %s（Carbon）。这次结果作废，请检查 agy 设置。" % reported
         answer = ""
+    if reported and reported != m["model"] and not forbidden(load_config(p), reported):
+        status, err, answer = "failed", "agy 实际回报 %s，和指定的 %s 不符，结果未采用。" % (reported, m["model"]), ""
     return {"status": status, "answer": answer, "error": err, "denials": denials[:10], "model": m["model"],
             "reported_model": reported, "effort": m["effort"], "sec": r["sec"], "transport": transport}
 
@@ -305,7 +330,7 @@ def run_codex(p: P, prompt: str, job: str, call_dir: Path, resume: Optional[str]
             err = ((ev.get("error") or {}).get("message") if isinstance(ev.get("error"), dict) else None) \
                 or ev.get("message") or "Codex 这一轮失败了"
     answer = read_text(last).strip()
-    status = "ok" if answer and not err else "failed"
+    status = "ok" if answer and not err and done and r["code"] == 0 else "failed"
     if r.get("missing"):
         status, err = "unavailable", "没装 codex，或不在 PATH 上。"
     elif r.get("timeout"):
@@ -347,7 +372,7 @@ def check_gemini_cap(p: P, rid: Optional[str]) -> None:
         return  # the researcher typed it: their quota, their call
     cap = int(load_config(p)["gemini"].get("calls_from_codex_per_round", 2))
     used = [c for c in calls(p) if c.get("cli") == "gemini" and c.get("by") == "assistant"
-            and c.get("round") == rid and c.get("status") in ("ok", "partial", "failed")]
+            and c.get("round") == rid and c.get("status") in ("ok", "partial", "failed", "timeout", "unavailable", "incomplete")]
     if len(used) >= cap:
         raise LabError("这一轮由助手发起的 Gemini 调用已经 %d 次（上限 %d）。Gemini 额度紧，"
                        "请研究员自己在 agy 里继续，或在 lab.json 调高上限。" % (len(used), cap))
@@ -389,6 +414,22 @@ def search_target(p: P, key: str) -> Tuple[str, Path, Path]:
     rid = norm_round(key)
     d = p.round_dir(rid)
     return rid, d / "search_brief.md", d / "search.md"
+
+
+def _merge_sections(old, answer, ids):
+    """Replace only requested O sections, leaving earlier work and its wording intact."""
+    meta, body = split_front(old)
+    for oid in ids:
+        block = re.compile(r"^##[ \t]+" + re.escape(oid) + r"\b.*?(?=^##[ \t]|\Z)", re.M | re.S)
+        found = block.search(answer)
+        if not found:
+            continue
+        text = found.group().rstrip() + "\n\n"
+        if block.search(body):
+            body = block.sub(lambda _: text, body)
+        else:
+            body = body.rstrip() + "\n\n" + text
+    return join_front(meta, body)
 
 
 def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by: Optional[str] = None) -> Dict[str, Any]:
@@ -437,7 +478,11 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
         if not (d / "observations.md").is_file():
             raise LabError("%s 还没有 Gemini 的观察。" % rid)
         target = d / "check.md"
-        prompt = ("你是 Codex，负责核对。按技能 %s/lab-check/SKILL.md 核对 %s 里的每条观察："
+        pending = [o for o, state in rounds.observation_states(d).items() if state["code"] == "check"]
+        if not pending:
+            raise LabError("没有需要核对的观察，未调用 Codex。")
+        prompt = "只核对 %s。缺材料和暂不能解释原因分开写，探索性猜想不必证明。\n" % "、".join(pending)
+        prompt += ("你是 Codex，负责核对。按技能 %s/lab-check/SKILL.md 核对 %s 里的指定观察："
                   "只查数字有没有读错、是不是 bug、说法有没有超出证据。只标注，不删除，不评价值不值得。"
                   "标 ? 的地方必须写清为什么查不了、要什么才能查。"
                   "原始输出在 runs/%s/ 下（看 meta.json、log.txt 和结果文件，不要只看 results.md）。"
@@ -464,13 +509,25 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
                 lint_msgs = rounds.lint_review(p, res2["answer"])
     if res["status"] == "ok" and job == "check":
         obs = rounds.parse_observations(read_text(d / "observations.md"))
+        obs["items"] = [o for o in obs["items"] if o["id"] in pending]
         lint_msgs = rounds.lint_check(obs, rounds.parse_check(res["answer"]))
         if lint_msgs and res.get("thread"):
             fix = ("还差这些：\n- " + "\n- ".join(lint_msgs) + "\n请补好，最终回答只给完整的 check.md。")
             res2 = run_codex(p, fix, job, cd, resume=res["thread"])
             if res2["status"] == "ok":
-                res["answer"] = res2["answer"]
-                lint_msgs = rounds.lint_check(obs, rounds.parse_check(res2["answer"]))
+                # A correction may omit previously good entries, keep them.
+                fixed = rounds.parse_check(res2["answer"])
+                corrected = [o["id"] for o in obs["items"] if not rounds.lint_check({"items": [o]}, fixed)]
+                res["answer"] = _merge_sections(res["answer"], res2["answer"], corrected)
+                lint_msgs = rounds.lint_check(obs, rounds.parse_check(res["answer"]))
+        parsed = rounds.parse_check(res["answer"])
+        valid = [o["id"] for o in obs["items"] if not rounds.lint_check({"items": [o]}, parsed)]
+        if valid:
+            res["answer"] = _merge_sections(read_text(target) or "# 核对", res["answer"], valid)
+        else:
+            target = None
+    if lint_msgs:
+        res.update(status="incomplete", error="；".join(lint_msgs))
     recall = None
     if res["status"] == "ok" and job == "search":
         recall = rounds.recall_report(p, recall_key, res["answer"])
@@ -480,7 +537,7 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
     row = {"at": now(), "cli": "codex", "job": job, "round": rid or recall_key or None, "by": by,
            "status": res["status"], "model": res["model"], "effort": res["effort"], "sec": res["sec"],
            "dir": rel(cd), "error": res.get("error", "")}
-    if res["status"] == "ok" and target is not None:
+    if (res["status"] == "ok" or (job == "check" and res["status"] == "incomplete")) and target is not None:
         meta = {"round": rid or recall_key, "author": "codex", "model": res["model"], "via": "lab ask %s" % cd.name,
                 "at": now()}
         meta.update(extra_meta)
@@ -490,7 +547,7 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
     if recall:
         row["recall"] = "%d/%d" % (len(recall["found"]), recall["total"])
     _log(p, row)
-    res.update({"target": rel(target) if target else None, "lint": lint_msgs, "dir": rel(cd), "recall": recall})
+    res.update({"target": row.get("wrote"), "lint": lint_msgs, "dir": rel(cd), "recall": recall})
     return res
 
 
@@ -505,21 +562,30 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
     target: Optional[Path] = None
     mode = "w"
     ctx: List[Path] = [p.brief]
+    material = ""
     if job == "observe":
         if not (d / "results.md").is_file():
             raise LabError("%s 还没有结果。" % rid)
         target = d / "observations.md"
-        skill = _skill("lab-results", p)
-        ctx += [d / "ask.md", d / "plan.md", d / "results.md", p.root / "guides" / "surprise.md"]
-        task = "读 %s 的结果，写 observations.md。注意：你现在看不到 Codex 对结果的任何评价，这是故意的——先按你自己的眼光找意外。" % rid
+        skill = _skill("lab-results", p).split("## 回应核对")[0].split("## 写 observations.md")[0] + "\n每条用 ## O编号 · 标题，写所见、与预期的差异、解释的可能性、把握和 - **涉及**：E编号。没有发现就写 ## 这轮没发现反常 并说明看过什么。"
+        ctx.append(p.root / "guides" / "surprise.md")
+        results = rounds.ready_results(p, rid)
+        original = read_text(target)
+        old = rounds.parse_observations(original)
+        if not rounds.unseen(results, old):
+            raise LabError("没有新完成的已批准结果，未调用 Gemini。")
+        material = rounds.facts(p, rid, results)
+        task = "独立查看 %s 的新增结果，按给定起始编号只写新观察。没有反常请直说。仅凭所附事实，不假装看过图。" % rid
     elif job == "reply":
-        if not (d / "check.md").is_file():
-            raise LabError("%s 还没有 Codex 的核对。" % rid)
+        pending = [o for o, st in rounds.observation_states(d).items() if st["code"] == "reply"]
+        if not pending:
+            raise LabError("没有已核对且待回应的观察，未调用 Gemini。")
         target = d / "reply.md"
         skill = _skill("lab-results", p)
-        ctx += [d / "plan.md", d / "results.md", d / "observations.md", d / "check.md"]
-        task = ("Codex 核对了你在 %s 写的观察。按技能里「回应核对」一节，逐条判断（挑刺 / 对方说得对但我的点仍成立 / "
-                "我错了 / 无异议），写 reply.md。不要讨好，也不要嘴硬；不删原观察。" % rid)
+        ctx += [d / "observations.md"]
+        checks = rounds.parse_check(read_text(d / "check.md"))
+        material = "\n".join("## %s\n%s" % (oid, checks[oid]["text"]) for oid in pending)
+        task = "回应 %s 的 %s，按技能写 reply.md。核对意见只是参考，保留独立判断。" % (rid, "、".join(pending))
     elif job == "explain":
         target = d / "explain.md"
         mode = "a"
@@ -543,24 +609,46 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
               "下面已经内联了你需要的全部材料：**不要读文件、不要运行命令**（无人值守模式下这些动作会被拒绝）。"
               "如果还缺材料，在回答末尾列出来即可。\n\n## 你的任务\n%s\n\n%s\n\n## 材料\n%s"
               % (task, ("## 技能说明\n" + skill) if skill else "", _files_block(p, ctx)))
+    prompt += "\n\n" + material
     cd = _call_dir(p, "gemini", job, rid)
     res = run_gemini(p, prompt, job, cd)
     row = {"at": now(), "cli": "gemini", "job": job, "round": rid, "by": by, "status": res["status"],
            "model": res["model"], "reported_model": res.get("reported_model"), "effort": res["effort"],
            "sec": res["sec"], "dir": rel(cd), "error": res.get("error", ""), "denials": res.get("denials")}
-    if res["status"] in ("ok", "partial") and target is not None:
+    valid = []
+    if res["status"] == "ok" and job == "observe" and read_text(target) != original:
+        res.update(status="incomplete", error="等待期间观察已更新。保留两份原文，请核对调用目录。")
+    if res["status"] == "ok" and job == "observe":
+        incoming = rounds.parse_observations(res["answer"])
+        seen_ids = {o["id"] for o in old["items"]}
+        new_ids = [o["id"] for o in incoming["items"]]
+        if ((not new_ids and not incoming["nothing"]) or seen_ids.intersection(new_ids)
+                or len(set(new_ids)) != len(new_ids) or any(not o["text"].strip() for o in incoming["items"])):
+            res.update(status="incomplete", error="没有可用观察、未写明无反常或编号重复。原文保存在本次调用目录。")
+        elif old["body"]:
+            res["answer"] = old["body"].rstrip() + "\n\n" + re.sub(r"^# [^\n]*\n", "", incoming["body"].lstrip())
+    if res["status"] == "ok" and job == "reply":
+        parsed = rounds.parse_reply(res["answer"])
+        valid = [o["id"] for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]
+                 if o["id"] in pending and not rounds.lint_reply({"items": [o]}, checks, parsed)]
+        if valid and (target.is_file() or len(valid) != len(pending) or set(parsed["items"]) != set(pending)):
+            res["answer"] = _merge_sections(read_text(target) or "# 回应核对", res["answer"], valid)
+        if len(valid) != len(pending):
+            res.update(status="incomplete", error="还有观察缺少有效回应，已保留完整条目。")
+    row.update(status=res["status"], error=res.get("error", ""))
+    if target is not None and (res["status"] == "ok" or (job == "reply" and res["status"] == "incomplete" and valid)):
         if mode == "a":
             old = read_text(target)
             atomic_write(target, (old.rstrip() + "\n\n" if old.strip() else "# %s 讲解\n\n" % rid) + res["answer"].strip()
                          + "\n\n<!-- by gemini %s via lab ask %s -->\n" % (res["model"], cd.name))
         else:
             meta = {"round": rid, "author": "gemini", "model": res["model"], "via": "lab ask %s" % cd.name, "at": now()}
-            if res["status"] == "partial":
-                meta["warning"] = "Gemini 有动作被拒绝，可能没看到全部材料"
+            if job == "observe":
+                meta["seen"] = " ".join(rounds.result_tags(results).values())
             atomic_write(target, _stamp_md(res["answer"], meta))
         row["wrote"] = rel(target)
     _log(p, row)
-    res.update({"target": rel(target) if target else None, "dir": rel(cd)})
+    res.update({"target": row.get("wrote"), "dir": rel(cd)})
     return res
 
 
@@ -575,10 +663,10 @@ def describe(res: Dict[str, Any], who: str) -> str:
         lines.append("❌ %s 没有完成：%s" % (who, res.get("error") or res["status"]))
         if who == "Gemini":
             lines.append("按规矩不能让 Codex 代写 Gemini 的部分。请研究员稍后在 agy 里继续，或换个时间再试。")
-    if res.get("target") and res["status"] in ("ok", "partial"):
+    if res.get("target"):
         lines.append("已写入 %s" % res["target"])
     for m in res.get("lint") or []:
-        lines.append("格式问题（已请 Codex 改过一次，仍未满足）：%s" % m)
+        lines.append("仍需补充的条目 %s" % m)
     if res.get("recall"):
         lines.append(rounds.describe_recall(res["recall"]))
     lines.append("调用记录：%s" % res.get("dir", ""))
@@ -586,9 +674,23 @@ def describe(res: Dict[str, Any], who: str) -> str:
 
 
 def interactive_argv(p: P, cli: str, deep: bool = False) -> List[str]:
+    if cli == "claude":
+        if deep or running_under_agent():
+            raise LabError("Claude 只供研究员本人在终端用 lab open claude 启动，仅限 Opus 5.5 Medium。")
+        cfg = load_config(p)
+        exe = which(cfg["gemini"].get("bin", "agy"))
+        model = "claude-opus-5-5-medium"
+        if not exe or forbidden(cfg, model) or model not in (agy_models(p, exe) or []):
+            raise LabError("当前 agy 未列出 Claude Opus 5.5 Medium，已停止，不会换模型。")
+        caps = help_text(exe)
+        if "--model" not in caps or "--effort" not in caps:
+            raise LabError("无法确认 agy 能锁定模型和档位，已停止。")
+        return [exe, "--model", model, "--effort", "medium"]
     if cli == "gemini":
         m = resolve(p, "gemini", "plan" if deep else "default")
         caps = help_text(m["bin"])
+        if "--model" not in caps:
+            raise LabError("无法锁定模型，已停止。")
         argv = [m["bin"], "--model", m["model"]]
         if m["effort"] and ("--effort" in caps or not caps):
             argv += ["--effort", m["effort"]]

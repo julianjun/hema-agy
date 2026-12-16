@@ -153,6 +153,10 @@ details > summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
   #banner:not(:empty) { padding: 10px 14px 0; }
   main { padding: 14px 14px 60px; }
   .f { grid-template-columns: 1fr; gap: 2px; }
+  .stage { padding: 10px 12px; gap: 9px; margin-bottom: 8px; align-items: flex-start; }
+  .say { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+  .say .txt { grid-column: 1 / -1; grid-row: 2; font-size: 13px; overflow-wrap: anywhere; }
+  .turn .what, .stage > div { min-width: 0; }
   .decide { flex-wrap: wrap; }
   .obs { grid-template-columns: 1fr; }
   .obs .c { border-left: 0; border-top: 1px solid #e1efe8; }

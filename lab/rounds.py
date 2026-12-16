@@ -139,8 +139,17 @@ def lint_plan(p: P, rid: str, plan: Optional[Dict[str, Any]] = None) -> Dict[str
         warnings.append("方案已经是第 %d 版：两边最多来回两轮，请直接拍板。" % plan["version"])
     if (d / "search.md").is_file() and not plan["read"].strip():
         warnings.append("有 Codex 的检索结果，但方案里没写「我亲自读过」：Gemini 至少要亲自读 2–5 篇关键原文的方法和实验部分。")
+    pending = []
     if (d / "review.md").is_file():
-        warnings += lint_response(plan, parse_review(read_text(d / "review.md")))
+        review = parse_review(read_text(d / "review.md"))
+        pending = response_gaps(plan, review)
+        if plan["disputes"].strip() and not all(x in plan["disputes"] for x in ("Codex", "影响", "```")):
+            warnings.append("分歧请附双方原意、对判断的影响和一段可复制到新对话的问题。")
+        warnings += lint_response(plan, review)
+        for gap in pending:
+            for eid in gap["cards"]:
+                if eid in per_card:
+                    per_card[eid].append(gap["message"])
     total = 0.0
     known = True
     for c in plan["cards"]:
@@ -149,7 +158,7 @@ def lint_plan(p: P, rid: str, plan: Optional[Dict[str, Any]] = None) -> Dict[str
             known = False
         else:
             total += h
-    return {"cards": per_card, "warnings": warnings, "hours": round(total, 1) if plan["cards"] else 0.0,
+    return {"pending": pending, "cards": per_card, "warnings": warnings, "hours": round(total, 1) if plan["cards"] else 0.0,
             "hours_complete": known, "ok": not any(per_card.values())}
 
 
@@ -218,6 +227,8 @@ def lint_review(p: P, text: str) -> List[str]:
             probs.append("%s 的类型「%s」不在允许范围：%s。" % (o["id"], o["type"], " / ".join(BLOCKING_TYPES + SOFT_TYPES)))
         if o["blocking"] and not re.search(r"依据", o["text"]):
             probs.append("%s 会拦住方案，必须写「依据」（文件、命令输出、链接或论文）。" % o["id"])
+        if o["blocking"] and not re.search(r"(?:建议怎么改|改法|建议)[* ]*[:：][ \t]*\S", o["text"]):
+            probs.append("%s 请写建议怎么改，保留原问题。" % o["id"])
         if o["type"] == "同行常做" and not re.search(r"https?://|arxiv|doi|\d{4}", o["text"], re.I):
             probs.append("%s 说同行常做，要举出一篇同行论文。" % o["id"])
     return probs
@@ -240,37 +251,60 @@ def balance_note(kinds: List[str], what: str) -> str:
     if len(real) < 2:
         return ""
     if all(k == "wrong" for k in real):
-        return "Gemini 对%s全部认错（%d 条）。如果有的只是 Codex 过度严谨，可能让掉了该坚持的东西，值得你看一眼。" % (what, len(real))
+        return "执笔方对%s全部认错（%d 条），可展开查看各条理由。" % (what, len(real))
     if all(k == "pushback" for k in real):
-        return "Gemini 把%s全部当成挑刺驳回了（%d 条）。看看有没有其实说对了的。" % (what, len(real))
+        return "执笔方把%s全部判为挑刺（%d 条），可展开查看各条理由。" % (what, len(real))
     return ""
 
 
-def lint_response(plan: Dict[str, Any], review: Optional[Dict[str, Any]]) -> List[str]:
-    """Version 2 must answer every objection, one way or another."""
+def response_gaps(plan, review):
+    """Check the response, never the author's choice. Scope gaps to the cited cards."""
     if not review or plan["version"] < 2:
         return []
-    probs = []
-    resp = plan["response"]
-    kinds = []
+    rows = {}
+    for line in plan["response"].splitlines():
+        cols = [v.strip().strip("*") for v in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        match = re.match(r"(R\d+)(?!\d)", cols[0])
+        if match:
+            rows.setdefault(match[1], []).append(cols)
+    gaps = []
     for o in review["objections"]:
         if o["type"] in NO_REPLY_TYPES:
             continue
-        row = next((ln for ln in resp.splitlines() if re.search(r"(^|[^\w])%s([^\d]|$)" % o["id"], ln)), "")
+        oid = o["id"]
+        matches = rows.get(oid, [])
+        row = matches[0] if matches else []
         if not row:
-            probs.append("「对审稿的回应」漏了 %s（%s）：每条都要写判断和理由。" % (o["id"], short(o["title"], 30)))
+            msg = "对审稿的回应漏了 %s（%s）" % (oid, short(o["title"], 36))
+        elif len(matches) != 1 or len(row) != 5 or judgment_of(row[1]) not in ("wrong", "pushback", "keep") or \
+                row[3] not in ("采纳", "改良后采纳", "部分采纳", "不采纳") or \
+                any(v in ("", "-", "…", "……", "待补", "TODO") for v in (row[2], row[4])):
+            msg = "%s 需要一行完整的判断、理由、对改法的取舍和最终处理" % oid
+        else:
             continue
-        cells = [c.strip() for c in row.strip().strip("|").split("|")] if row.strip().startswith("|") else []
-        kinds.append(judgment_of(cells[1] if len(cells) > 1 else row))
+        scope = re.search(r"涉及(?:实验)?[* ]*[:：][ \t]*(.+)", o["text"])
+        where = scope[1] if scope else o["title"]
+        ids = sorted(set(re.findall(r"(?<![A-Za-z0-9])E\d+", where)))
+        if "全轮" in where:
+            ids = [c["id"] for c in plan["cards"]]
+        gaps.append({"id": oid, "message": msg, "cards": ids})
+    return gaps
+
+
+def lint_response(plan, review):
+    if not review or plan["version"] < 2:
+        return []
+    probs = [g["message"] for g in response_gaps(plan, review)]
+    kinds = [judgment_of(line.strip().strip("|").split("|")[1])
+             for line in plan["response"].splitlines() if re.match(r"^\s*\|\s*R\d+.*\|", line)
+             and "|" in line.strip().strip("|")]
     note = balance_note(kinds, "审稿意见")
-    if note:
-        probs.append(note)
-    return probs
+    return probs + ([note] if note else [])
 
 
 # ── results, observations, checks ───────────────────────────────────────────
 
-FINAL_STATES = ("完成", "部分完成", "没跑", "停下问你", "放弃")
+FINAL_STATES = ("失败", "完成", "部分完成", "没跑", "停下问你", "放弃")
 
 
 def parse_results(text: str) -> Dict[str, Dict[str, Any]]:
@@ -293,10 +327,10 @@ def parse_observations(text: str) -> Dict[str, Any]:
     obs = []
     for oid, title, sec in sections(body, r"O\d+"):
         f = fields(sec)
-        exps = sorted(set(re.findall(r"\bE\d+\b", next((v for k, v in f.items() if k.startswith("涉及")), "") or sec)))
+        exps = sorted(set(re.findall(r"(?<![A-Za-z0-9])E\d+", next((v for k, v in f.items() if k.startswith("涉及")), "") or sec)))
         sure = next((v for k, v in f.items() if k.startswith("把握")), "")
         obs.append({"id": oid, "title": title, "fields": f, "text": sec, "exps": exps, "sure": sure})
-    return {"meta": meta, "items": obs, "nothing": named_section(body, r"没发现|这轮没有"),
+    return {"meta": meta, "items": obs, "nothing": named_section(body, r"没发现|这轮没|本轮没"),
             "note": named_section(body, r"给研究员的话"), "body": body}
 
 
@@ -309,7 +343,7 @@ def parse_check(text: str) -> Dict[str, Dict[str, Any]]:
         bug = next((v for k, v in f.items() if k.startswith("可能是") or "bug" in k.lower()), "")
         claim = next((v for k, v in f.items() if k.startswith("说法")), "")
         one = next((v for k, v in f.items() if k.startswith("一句话")), "")
-        mark = "✗" if "✗" in nums else ("✓" if "✓" in nums else "?")
+        mark = nums[:1] if nums[:1] in ("✓", "✗") else "?"
         out[oid] = {"numbers": nums, "bug": bug, "claim": claim, "one": one, "mark": mark, "text": sec}
     return out
 
@@ -325,8 +359,10 @@ def lint_check(obs: Dict[str, Any], checks: Dict[str, Dict[str, Any]]) -> List[s
             continue
         for label, value in (("数字", c["numbers"]), ("可能是 bug", c["bug"]), ("说法", c["claim"])):
             v = (value or "").strip()
-            if not v:
+            if not v or v in ("……", "…", "-", "待补", "TODO"):
                 probs.append("%s 缺「%s」。" % (o["id"], label))
+            elif label == "数字" and (v[0] not in "✓✗?？" or (v[0] in "✓✗" and not v[1:].strip())):
+                probs.append("%s 的数字请标 ✓ / ✗ / ? 并附核对依据或更正值。" % o["id"])
             elif "?" in v[:2] or "？" in v[:2]:
                 if len(re.sub(r"[?？\s（）()：:]", "", v)) < 6:
                     probs.append("%s 的「%s」标了 ?，要写为什么查不了、要什么才能查。" % (o["id"], label))
@@ -357,6 +393,8 @@ def lint_reply(obs: Dict[str, Any], checks: Dict[str, Dict[str, Any]], reply: Di
             continue
         if not r["kind"]:
             probs.append("%s 的「判断」写成：挑刺 / 对方说得对但我的点仍成立 / 我错了 / 无异议。" % o["id"])
+        if not r["reply"].strip() or not r["now"].strip():
+            probs.append("%s 请写回应理由和现在的说法，保留原观察。" % o["id"])
         if checks[o["id"]]["mark"] != "✗":
             kinds.append(r["kind"])
     note = balance_note(kinds, "数字没错的那些核对意见")
@@ -375,7 +413,8 @@ def load_approval(p: P, rid: str) -> Dict[str, Any]:
     return read_json(d / "approval.json", {}) or {"items": {}, "history": []}
 
 
-def decide(p: P, rid: str, decisions: Dict[str, Tuple[str, str]], via: str) -> Dict[str, Any]:
+def decide(p: P, rid: str, decisions: Dict[str, Tuple[str, str]], via: str,
+           displayed: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """decisions: {E1: (state, note)}. Called by the dashboard or by `lab approve` after require_human."""
     d = p.round_dir(rid)
     plan = parse_plan(read_text(d / "plan.md"))
@@ -388,11 +427,23 @@ def decide(p: P, rid: str, decisions: Dict[str, Tuple[str, str]], via: str) -> D
             raise LabError("方案里没有 %s。" % eid)
         if state not in APPROVAL_STATES:
             raise LabError("未知决定：%s" % state)
+        if state == "approved" and eid in trashed_exps(p, rid):
+            raise LabError("%s 已收起，不能批准。" % eid)
         if state == "approved" and lint["cards"].get(eid):
             raise LabError("%s 还不能批准：%s。请让 Gemini 补全卡片。" % (eid, "；".join(lint["cards"][eid])))
         card = next(c for c in plan["cards"] if c["id"] == eid)
+        if displayed is not None and displayed.get(eid) != card_hash(card):
+            raise LabError("%s 在你打开看板后已改动，请刷新并重看该卡。" % eid)
+        previous = ap["items"].get(eid, {})
+        if (previous.get("state"), previous.get("note"), previous.get("card")) == (state, note or "", card_hash(card)):
+            continue
+        if state == "approved" and previous.get("state") == "approved" and previous.get("card") != card_hash(card):
+            ap["history"].append({"exp": eid, "at": now(), "state": "revised",
+                                  "before": previous.get("snapshot"), "after": card["title"] + "\n" + card["text"]})
         ap["items"][eid] = {"state": state, "note": note or "", "at": now(), "via": via,
-                            "plan_version": plan["version"], "card": card_hash(card)}
+                            "plan_version": plan["version"], "card": card_hash(card),
+                            "snapshot": card["title"] + "\n" + card["text"] if state == "approved" else "",
+                            "explanation": explanation(d, eid) if state == "confused" else ""}
         ap["history"].append({"exp": eid, "state": state, "note": note or "", "at": now(), "via": via})
     ap["plan_version"] = plan["version"]
     write_json(d / "approval.json", ap)
@@ -440,7 +491,8 @@ def load_answers(p: P, rid: str) -> Dict[str, List[Dict[str, Any]]]:
 
 def answered(p: P, rid: str, eid: str, question: str) -> bool:
     rows = load_answers(p, rid).get(eid) or []
-    return bool(rows) and rows[-1].get("q") == _qhash(question)
+    return (bool(rows) and rows[-1].get("q") == _qhash(question)
+            and rows[-1].get("card") in (None, load_approval(p, rid)["items"].get(eid, {}).get("card")))
 
 
 def answer(p: P, rid: str, eid: str, text: str, via: str) -> Dict[str, Any]:
@@ -450,10 +502,12 @@ def answer(p: P, rid: str, eid: str, text: str, via: str) -> Dict[str, Any]:
     res = parse_results(read_text(d / "results.md")).get(eid)
     if not res or not res["state"].startswith("停下问你"):
         raise LabError("%s 现在没有在问你问题。" % eid)
+    if not res["question"].strip():
+        raise LabError("Codex 还没写清问题，请先补上「问你」。")
     if not (text or "").strip():
         raise LabError("写上你的回答。")
     all_ = load_answers(p, rid)
-    row = {"q": _qhash(res["question"]), "question": res["question"], "answer": text.strip(), "at": now(), "via": via}
+    row = {"number": len(all_.get(eid, [])) + 1, "card": load_approval(p, rid)["items"].get(eid, {}).get("card"), "q": _qhash(res["question"]), "question": res["question"], "answer": text.strip(), "at": now(), "via": via}
     all_.setdefault(eid, []).append(row)
     write_json(d / "answers.json", all_)
     return row
@@ -644,91 +698,188 @@ def new_round(p: P, words: str, who: str = "研究员", from_lead: str = "") -> 
     return rid
 
 
-def stage(p: P, rid: str) -> Dict[str, Any]:
-    """Who moves next, in plain words, plus the phrase to say to that assistant.
+def explanation(d, eid):
+    parts = re.findall(r"^##[ \t]+讲解[ \t]*(.*)$([\s\S]*?)(?=^##[ \t]|\Z)", read_text(d / "explain.md"), re.M)
+    return _qhash("\n".join(body.strip() for title, body in parts if eid in re.findall(r"E\d+", title)))
 
-    `deep` means: open Gemini with Neon high (`lab open gemini --deep`), used for plans and replies to review."""
+
+def reminders(p, rid):
+    from .runs import list_runs
+    results = parse_results(read_text(p.round_dir(rid) / "results.md"))
+    answers = load_answers(p, rid)
+    notes = {}
+    for run in list_runs(p, rid):
+        if run.get("data_warning"):
+            notes[run["exp"]] = run["data_warning"]
+    for eid, x in results.items():
+        if eid in answers and x["final"] and not x["state"].startswith("停下问你"):
+            change = x["fields"].get("和方案不一样的地方", "")
+            if change.strip() in ("", "无", "无变化"):
+                notes[eid] = notes.get(eid, "") + " 请简记收到回答后怎么做的，没改也写一句。"
+    return notes
+
+
+def ready_results(p, rid):
     d = p.round_dir(rid)
-    has = lambda n: (d / n).is_file()  # noqa: E731
+    ok = approved(p, rid)
+    return {e: x for e, x in parse_results(read_text(d / "results.md")).items()
+            if e in ok and x["state"].startswith(("完成", "部分完成", "失败"))}
 
-    def step(who: str, label: str, say: str = "", code: str = "", deep: bool = False) -> Dict[str, Any]:
-        return {"who": who, "label": label, "say": say, "code": code, "deep": deep}
 
-    lead = read_md(d / "ask.md")[0].get("from", "")
-    dig = "（我点名沿 %s 深挖）" % lead if lead else ""
-    if has("directions.md") and not has("plan.md"):
-        choice = read_json(d / "choice.json")
-        if not choice:
-            return step("you", "Gemini 给了几个方向，等你选一个（或都不要、说说你的想法）", "", "pick")
-        return step("gemini", "按你选的方向 %s 出方案" % choice.get("pick"),
-                    "按 lab-plan 技能，给 %s 出方案（我选了 %s）" % (rid, choice.get("pick")), "plan", True)
+def result_tags(results):
+    return {e: e + "@" + _qhash(x["title"] + "\n" + x["text"]) for e, x in results.items()}
+
+
+def unseen(results, obs):
+    # Explicit fingerprints also cover experiments that yielded no interesting observation.
+    seen = obs["meta"].get("seen", "").split()
+    if seen:
+        return [e for e, tag in result_tags(results).items() if tag not in seen]
+    covered = {e for o in obs["items"] if "回收站" not in o["title"] for e in o["exps"]}
+    return [e for e in results if e not in covered]
+
+
+def facts(p, rid, results=None):
+    """Restricted first read. Exclude reviewer comments, decisions and other interpretations."""
+    d = p.round_dir(rid)
+    plan = parse_plan(read_text(d / "plan.md"))
+    if results is None:
+        results = ready_results(p, rid)
+    obs = parse_observations(read_text(d / "observations.md"))
+    pending = unseen(results, obs)
+    first = max([int(o["id"][1:]) for o in obs["items"]] + [0]) + 1
+    lines = [read_md(d / "ask.md")[1], "待看结果 " + ("、".join(pending) or "无"),
+             "新增观察从 O%d 开始，读完后在 observations.md 文件头保留以下一行" % first,
+             "seen: " + " ".join(result_tags(results).values())]
+    for c in plan["cards"]:
+        e = c["id"]
+        if e not in results:
+            continue
+        lines.append("## %s · %s" % (e, c["title"]))
+        lines.extend("- **%s**：%s" % (key, value) for key, value in c["fields"].items())
+        lines.extend("- **%s**：%s" % (k, v) for k, v in results[e]["fields"].items()
+                     if k.startswith(("状态", "跑法", "和方案不一样", "主要数字", "分组", "诊断材料", "对照跑前预期",
+                                      "结果", "原始输出", "样本", "失败", "实际", "指标", "对照结果")))
+    return "\n\n".join(lines)
+
+
+def observation_states(d):
+    """Independent queues per observation. A well-explained unknown is a finished check."""
+    obs = parse_observations(read_text(d / "observations.md"))
+    checks = parse_check(read_text(d / "check.md"))
+    replies = parse_reply(read_text(d / "reply.md"))
+    states = {}
+    for item in obs["items"]:
+        oid = item["id"]
+        if "回收站" in item["title"]:
+            continue
+        single = {"items": [item]}
+        gaps = lint_check(single, checks)
+        if gaps:
+            states[oid] = {"code": "check", "gaps": gaps}
+        else:
+            gaps = lint_reply(single, checks, replies)
+            states[oid] = {"code": "reply" if gaps else "curate", "gaps": gaps}
+    return states
+
+
+def stages(p: P, rid: str) -> List[Dict[str, Any]]:
+    d = p.round_dir(rid)
+    rid = d.name
+    has = lambda n: (d / n).is_file()
+    todo = []
+
+    def add(who, code, label, say="", deep=False, ids=()):
+        todo.append({"who": who, "code": code, "label": label, "say": say, "deep": deep, "ids": list(ids)})
+
     if not has("plan.md"):
-        return step("gemini", "Gemini 读你的原话、出方案", "按 lab-plan 技能，给 %s 出方案%s" % (rid, dig), "plan", True)
+        choice = read_json(d / "choice.json") or {}
+        if has("directions.md") and not choice:
+            add("you", "pick", "Gemini 给了几个方向，等你选一个")
+        else:
+            lead = read_md(d / "ask.md")[0].get("from", "")
+            dig = "（我点名沿 %s 深挖）" % lead if lead else ""
+            if choice:
+                dig += "（我选了 %s）" % choice.get("pick")
+            add("gemini", "plan", "按你的原话出方案" + dig, "按 lab-plan 技能，给 %s 出方案%s" % (rid, dig), True)
+        return todo
+
     plan = parse_plan(read_text(d / "plan.md"))
     review = parse_review(read_text(d / "review.md")) if has("review.md") else None
-    if review is None and plan["version"] < 2:
-        return step("codex", "Codex 审方案（核实事实、查能不能跑，只拦硬问题）",
-                    "按 lab-review 技能审 %s 的方案" % rid, "review")
-    if plan["version"] < 2 and needs_response(review):
-        return step("gemini", "审稿回来了，Gemini 逐条判断并出第二版（最后一版）",
-                    "%s 的审稿回来了，按 lab-plan 技能回应并出第二版" % rid, "respond", True)
+    binned = trashed_exps(p, rid)
+    ids = [c["id"] for c in plan["cards"] if c["id"] not in binned]
     items = decisions(p, rid)
-    ids = [c["id"] for c in plan["cards"]]
-    confused = [e for e in ids if items.get(e, {}).get("state") == "confused" and not items[e]["changed"]]
-    if confused and not _newer(d / "explain.md", d / "approval.json"):
-        return step("gemini", "你标了没看懂：%s，等 Gemini 用大白话讲" % "、".join(confused),
-                    "按 lab-plan 技能讲解 %s 的 %s，我没看懂" % (rid, "、".join(confused)), "explain")
-    # "没看懂" that has been explained is back on the researcher's desk
-    undecided = [e for e in ids if e not in items or items[e]["changed"] or items[e].get("state") == "confused"]
     ok = approved(p, rid)
-    if undecided and not ok:
-        return step("you", "方案定稿了，等你逐项批准（可以只批一部分）", "", "approve")
-    results = parse_results(read_text(d / "results.md")) if has("results.md") else {}
-    stopped = [e for e in ok if results.get(e, {}).get("state", "").startswith("停下问你")]
-    unanswered = [e for e in stopped if not answered(p, rid, e, results[e]["question"])]
-    if unanswered:
-        return step("you", "Codex 停下了 %s 来问你（其他已批准的照常跑），在看板上回答" % "、".join(unanswered), "",
-                    "answer")
-    resumed = [e for e in stopped if e not in unanswered]
-    waiting = [e for e in ok if not results.get(e, {}).get("final")] + resumed
+    results = parse_results(read_text(d / "results.md"))
+    from .runs import list_runs
+    latest = {r["exp"]: r for r in list_runs(p, rid) if r.get("exp")}
+    running = [e for e in ok if latest.get(e, {}).get("status") == "running"]
+    stopped = [e for e in ok if e not in running and results.get(e, {}).get("state", "").startswith("停下问你")]
+    questions = [e for e in stopped if not answered(p, rid, e, results[e]["question"])]
+    answers = load_answers(p, rid)
+    processed = [e for e in stopped if e not in questions
+                 and latest.get(e, {}).get("decision") == answers[e][-1]]
+    resumed = [e for e in stopped if e not in questions and e not in processed]
+    active = [e for e in ok if e not in running and e not in stopped and not results.get(e, {}).get("final")]
+    record = [e for e in active if e in latest] + processed
+    waiting = [e for e in active if e not in latest] + resumed
+    join = "、".join
     if waiting:
-        say = "按 lab-run 技能跑 %s 已批准的实验" % rid
+        say = "按 lab-run 技能处理 %s 的 %s，逐项核对批准和运行状态" % (rid, join(waiting))
         if resumed:
-            say += "（我在看板上回答了 %s 的问题，见 answers.json）" % "、".join(resumed)
-        return step("codex", "Codex 跑已批准的实验：%s" % "、".join(waiting), say, "run")
-    if not ok:
-        if undecided:
-            return step("you", "还有实验等你决定：%s" % "、".join(undecided), "", "approve")
-        return step("done", "这一轮没有要跑的实验", "", "idle")
-    if not has("observations.md"):
-        return step("gemini", "结果出来了，Gemini 读结果、找意外（要看图，请在 agy 里做）",
-                    "按 lab-results 技能读 %s 的结果" % rid, "observe")
-    obs = parse_observations(read_text(d / "observations.md"))
-    live = [o for o in obs["items"] if "回收站" not in o["title"]]
-    if live and not has("check.md"):
-        return step("codex", "Codex 核对 Gemini 的观察（只查数字和 bug，不删）",
-                    "按 lab-check 技能核对 %s 的观察" % rid, "check")
-    if live and not has("reply.md"):
-        return step("gemini", "核对回来了，Gemini 回应一次（认错 / 坚持 / 驳回），然后交给你挑",
-                    "按 lab-results 技能回应 %s 的核对" % rid, "reply")
+            say += "（我在看板上回答了 %s，见 answers.json）" % join(resumed)
+        add("codex", "run", "可执行 " + join(waiting), say, ids=waiting)
+    if questions:
+        add("you", "answer", join(questions) + " 等你回答，其他项可继续", ids=questions)
+    if record:
+        add("codex", "record", join(record) + " 已结束，核对输出并记录结果",
+            "按 lab-run 核对 %s %s 已有输出，先别重复启动" % (rid, join(record)), ids=record)
+    if running:
+        add("running", "running", "运行中 " + join(running), ids=running)
+
+    confused = [e for e in ids if items.get(e, {}).get("state") == "confused" and not items[e]["changed"]
+                and items[e].get("explanation", _qhash("")) == explanation(d, e)]
+    if confused:
+        add("gemini", "explain", "等讲解 " + join(confused),
+            "按 lab-plan 技能讲解 %s 的 %s，我没看懂" % (rid, join(confused)), ids=confused)
+    gaps = response_gaps(plan, review)
+    reviewing = plan["version"] < 2 and (review is None or needs_response(review))
+    if has("plan.md") and not plan["cards"]:
+        add("gemini", "plan", "方案还没有实验卡", "按 lab-plan 补齐 %s 的实验卡" % rid, True)
+    elif reviewing and review is None:
+        add("codex", "review", "核实方案里的事实", "按 lab-review 技能审 %s 的方案" % rid)
+    elif reviewing or gaps:
+        missing = join(g["id"] for g in gaps)
+        label = ("补齐终版回应 " + missing + "，不另起一轮") if gaps else "逐条回应审稿，出第二版"
+        add("gemini", "respond", label, "按 lab-plan 技能处理 %s，%s" % (rid, label), True)
+    blocked = {e for g in gaps for e in g["cards"]}
+    undecided = [e for e in ids if e not in confused and e not in blocked and
+                 (e not in items or items[e]["changed"] or items[e]["state"] == "confused")]
+    if undecided and not reviewing:
+        add("you", "approve", "可以逐项决定 " + join(undecided), ids=undecided)
+
+    fresh = unseen(ready_results(p, rid), parse_observations(read_text(d / "observations.md")))
+    if fresh:
+        add("gemini", "observe", "有结果还没看 " + join(fresh),
+            "请在新对话按 lab-results 技能独立看 %s 的 %s。先运行 ./bin/lab show %s facts，保留以往观察。" %
+            (rid, join(fresh), rid), ids=fresh)
+    states = observation_states(d)
     from . import lines
     picked = lines.curated_ids(p, rid)
-    left = [o["id"] for o in live if o["id"] not in picked]
-    if left:
-        return step("you", "等你挑线索：哪些值得记住（%s）" % "、".join(left), "", "curate")
-    if undecided:
-        return step("you", "这一轮还有没决定的实验：%s" % "、".join(undecided), "", "approve")
-    held = [e for e in ids if items.get(e, {}).get("state") == "hold"]
-    if held:
-        return step("done", "这一轮结束了（暂缓的 %s 想跑时再批准）" % "、".join(held), "", "done")
-    return step("done", "这一轮结束了", "", "done")
+    for code, who, label, skill in (("check", "codex", "核对", "lab-check"), ("reply", "gemini", "回应核对", "lab-results"),
+                                   ("curate", "you", "挑线索", "")):
+        group = [o for o, st in states.items() if st["code"] == code and (code != "curate" or o not in picked)]
+        if group:
+            add(who, code, label + " " + join(group),
+                "按 %s 技能%s %s 的 %s，保留其他条目" % (skill, label, rid, join(group)) if skill else "", ids=group)
+    if not todo:
+        held = [e for e in ids if items.get(e, {}).get("state") == "hold"]
+        add("done", "done" if ok else "idle", "暂缓 " + join(held) if held else "目前没有待办")
+    return todo
 
 
-def _newer(a: Path, b: Path) -> bool:
-    try:
-        return a.is_file() and (not b.is_file() or a.stat().st_mtime >= b.stat().st_mtime)
-    except OSError:
-        return False
+def stage(p: P, rid: str) -> Dict[str, Any]:
+    return stages(p, rid)[0]
 
 
 def round_summary(p: P, rid: str) -> Dict[str, Any]:
@@ -736,5 +887,6 @@ def round_summary(p: P, rid: str) -> Dict[str, Any]:
     ask_meta, ask_body = read_md(d / "ask.md")
     words = re.sub(r"^#.*$", "", ask_body, flags=re.M).strip()
     plan = parse_plan(read_text(d / "plan.md")) if (d / "plan.md").is_file() else None
-    return {"id": rid, "words": words, "at": ask_meta.get("at", ""),
-            "title": (plan["title"] if plan else "") or short(words, 40), "stage": stage(p, rid)}
+    actions = stages(p, rid)
+    return {"actions": actions, "id": rid, "words": words, "at": ask_meta.get("at", ""),
+            "title": (plan["title"] if plan else "") or short(words, 40), "stage": actions[0]}

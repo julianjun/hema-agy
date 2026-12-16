@@ -102,7 +102,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "codex": {
         "bin": "codex",
         "default": {"models": ["*astra*"], "effort": "high"},
-        "search": {"models": ["*sol*"], "effort": "high"},
+        "search": {"models": ["gpt-6.1-sol"], "effort": "high"},
         "search_args": ["-c", "web_search=\"live\""],
         "timeout_sec": 3600,
     },
@@ -268,8 +268,6 @@ def _agent_ancestor() -> str:
     Env markers can be missing (and an assistant may run commands in a pseudo-terminal), so we
     also look up the process tree: `lab approve` typed by Codex has `codex` above it.  Only the
     program names of the CLIs count, so an IDE server or tmux in between does not trigger it."""
-    if os.environ.get("LAB_NO_ANCESTOR_CHECK") == "1":
-        return ""
     pid = os.getppid()
     for _ in range(40):
         if pid <= 1:

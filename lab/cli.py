@@ -22,7 +22,7 @@ HELP = """常用（大部分时候你只需要和两个助手说话、看看板�
   lab                     现在轮到谁、等你决定什么
   lab dash                打开看板（批准实验、挑线索、看数据集都在这里）
   lab new "原话" [--from L3]   开新一轮，逐字记下你的话（--from：点名沿某条线索深挖）
-  lab open gemini|codex   用规定的模型打开助手（gemini 默认 Neon medium，--deep 用 Neon high 出方案）
+  lab open gemini|claude|codex   用规定的模型打开助手（gemini 默认 Neon medium，--deep 用 Neon high 出方案。claude 仅 Opus 5.5 Medium）
 
 你本人才能做的（助手会被拒绝）：
   lab approve R3 E1 E3 [--hold E2] [--drop E4] [--confused E2 "哪里没懂"]
@@ -68,23 +68,28 @@ def cmd_show(a) -> int:
     names = {"ask": "ask.md", "plan": "plan.md", "review": "review.md", "results": "results.md", "obs": "observations.md",
              "observations": "observations.md", "check": "check.md", "search": "search.md", "explain": "explain.md",
              "directions": "directions.md"}
+    if part == "facts":
+        print(rounds.facts(p, d.name))
+        return 0
     if part:
         if part not in names:
             raise LabError("可以看：%s" % " / ".join(sorted(names)))
         print(read_text(d / names[part]) or "（还没有 %s）" % names[part])
         return 0
-    st = rounds.stage(p, d.name) if d.parent == p.rounds else {"label": "在回收站"}
-    print("%s · %s\n" % (d.name, st["label"]))
+    actions = rounds.stages(p, d.name) if d.parent == p.rounds else [{"label": "在回收站"}]
+    print(d.name, " · ".join(a["label"] for a in actions))
     for n in ("ask.md", "directions.md", "plan.md", "review.md", "approval.json", "results.md", "observations.md",
               "check.md"):
         if (d / n).is_file():
             print("  ✓ %s" % n)
-    ap = rounds.load_approval(p, d.name).get("items", {})
+    ap = rounds.decisions(p, d.name)
     if (d / "plan.md").is_file():
         plan = rounds.parse_plan(read_text(d / "plan.md"))
         print("\n方案第 %d 版：%s" % (plan["version"], plan["title"]))
         for c in plan["cards"]:
             state = rounds.APPROVAL_STATES.get(ap.get(c["id"], {}).get("state", ""), "未决定")
+            if ap.get(c["id"], {}).get("changed"):
+                state = "已改，需重新批准"
             print("  %s · %s  〔%s〕 %s" % (c["id"], c["title"], state, c["fields"].get("代价", "")))
         print("\n全文：lab show %s plan    看板里更好读：lab dash" % d.name)
     return 0
@@ -103,6 +108,7 @@ def cmd_check(a) -> int:
             if probs:
                 bad = True
                 print("  ✗ %s：%s" % (eid, "；".join(probs)))
+        bad |= bool(lint["pending"])
         for w in lint["warnings"]:
             print("  ! %s" % w)
     if (d / "search_brief.md").is_file():
@@ -120,6 +126,7 @@ def cmd_check(a) -> int:
                 print("  · %s" % rounds.describe_recall(r))
     if (d / "review.md").is_file():
         for m in rounds.lint_review(p, read_text(d / "review.md")):
+            bad = True
             print("  审稿 ! %s" % m)
     if (d / "results.md").is_file():
         res = rounds.parse_results(read_text(d / "results.md"))
@@ -133,19 +140,14 @@ def cmd_check(a) -> int:
                 print("  · %s 还没有结果" % e)
             elif not res[e]["final"]:
                 print("  · %s 状态「%s」：写成 完成 / 部分完成 / 没跑 / 停下问你 之一" % (e, res[e]["state"] or "空"))
-        from .runs import list_runs
-        for r in list_runs(p, rid):
-            if r.get("data_warning"):
-                print("  ! %s %s：%s" % (r["exp"], r["run"], r["data_warning"]))
-    if (d / "observations.md").is_file() and (d / "check.md").is_file():
-        obs = rounds.parse_observations(read_text(d / "observations.md"))
-        checks = rounds.parse_check(read_text(d / "check.md"))
-        for m in rounds.lint_check(obs, checks):
-            print("  核对 ! %s" % m)
-        if (d / "reply.md").is_file():
-            for m in rounds.lint_reply(obs, checks, rounds.parse_reply(read_text(d / "reply.md"))):
-                print("  回应 ! %s" % m)
-    print("没发现问题。" if not bad else "")
+        for eid, message in rounds.reminders(p, rid).items():
+            print("  ! %s %s" % (eid, message))
+    for oid, state in rounds.observation_states(d).items():
+        if state["gaps"]:
+            print("  · %s %s" % (oid, "；".join(state["gaps"])))
+            if (d / (state["code"] + ".md")).is_file():
+                bad = True
+    print("有条目待补，其他项可继续。" if bad else "检查完成。")
     return 1 if bad else 0
 
 
@@ -323,6 +325,8 @@ def cmd_ask(a) -> int:
     p = _p()
     rest = list(a.rest)
     who = a.who
+    if who == "gemini" and running_under_agent() and not a.requested:
+        raise LabError("默认不由助手消耗 Gemini 额度。只有本次研究员明确要求调用时才能声明 --requested。")
     jobs = {"codex": ("review", "search", "check"), "gemini": ("observe", "reply", "explain")}[who]
     if rest and rest[0] in jobs:
         job = rest[0]
@@ -339,7 +343,7 @@ def cmd_ask(a) -> int:
         if res["status"] in ("ok", "partial"):
             print(res["answer"].strip() + "\n")
     print(ask.describe(res, "Codex" if who == "codex" else "Gemini"))
-    return 0 if res["status"] in ("ok", "partial") else 3
+    return 0 if res["status"] == "ok" else 3
 
 
 def cmd_open(a) -> int:
@@ -347,6 +351,8 @@ def cmd_open(a) -> int:
     p = _p()
     if running_under_agent():
         raise LabError("lab open 是给研究员在自己终端里用的。助手之间需要对方时用 lab ask（有次数上限）。")
+    if a.who == "claude":
+        require_human("本次使用 agy 里的 Claude Opus 5.5 Medium", assume_yes=True)
     argv = ask.interactive_argv(p, a.who, a.deep)
     print("启动：%s" % " ".join(argv))
     os.chdir(str(p.root))
@@ -461,6 +467,8 @@ def cmd_sync(a) -> int:
 def cmd_doctor(a) -> int:
     from . import doctor
     p = _p()
+    if a.live and running_under_agent() and not a.requested:
+        raise LabError("真实自检会扣额度，只有研究员明确要求时才能声明 --requested。")
     rows = doctor.checks(p, live=a.live)
     print(doctor.render(rows))
     return 1 if any(l == "fail" for l, _, _ in rows) else 0
@@ -583,9 +591,9 @@ def build() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_restore)
     s = sub.add_parser("run"); s.set_defaults(fn=cmd_run)  # parsed by parse_run (keeps the command's own flags)
     s = sub.add_parser("runs"); s.add_argument("round", nargs="?"); s.set_defaults(fn=cmd_runs)
-    s = sub.add_parser("ask"); s.add_argument("who", choices=["codex", "gemini"]); s.add_argument("rest", nargs="+")
+    s = sub.add_parser("ask"); s.add_argument("--requested", action="store_true"); s.add_argument("who", choices=["codex", "gemini"]); s.add_argument("rest", nargs="+")
     s.set_defaults(fn=cmd_ask)
-    s = sub.add_parser("open"); s.add_argument("who", choices=["codex", "gemini"]); s.add_argument("--deep", action="store_true")
+    s = sub.add_parser("open"); s.add_argument("who", choices=["codex", "gemini", "claude"]); s.add_argument("--deep", action="store_true")
     s.set_defaults(fn=cmd_open)
     s = sub.add_parser("data"); s.add_argument("args", nargs="*"); s.add_argument("-y", "--yes", action="store_true")
     s.set_defaults(fn=cmd_data)
@@ -597,7 +605,7 @@ def build() -> argparse.ArgumentParser:
     s = sub.add_parser("lens"); s.add_argument("words", nargs="+"); s.set_defaults(fn=cmd_lens)
     s = sub.add_parser("sync"); s.add_argument("-m", "--message"); s.add_argument("--dry-run", action="store_true")
     s.add_argument("--no-push", action="store_true"); s.set_defaults(fn=cmd_sync)
-    s = sub.add_parser("doctor"); s.add_argument("--live", action="store_true"); s.set_defaults(fn=cmd_doctor)
+    s = sub.add_parser("doctor"); s.add_argument("--requested", action="store_true"); s.add_argument("--live", action="store_true"); s.set_defaults(fn=cmd_doctor)
     s = sub.add_parser("dash"); s.add_argument("--port", type=int); s.add_argument("--host", default="127.0.0.1")
     s.set_defaults(fn=cmd_dash)
     s = sub.add_parser("init"); s.add_argument("dir", nargs="?"); s.set_defaults(fn=cmd_init)

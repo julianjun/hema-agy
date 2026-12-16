@@ -201,7 +201,7 @@ class FlowTest(ProjectCase):
         self.write("research/rounds/R001/review.md", "# 审稿\n\n## 值得做的地方\n- 好\n\n## 意见\n### R1 [事实错误] 没有 test\n- 依据：ls\n")
         self.assertEqual(rounds.stage(p, "R001")["code"], "respond")
         self.write("research/rounds/R001/plan.md", PLAN.replace("version: 1", "version: 2"))
-        self.assertEqual(rounds.stage(p, "R001")["code"], "approve")
+        self.assertEqual(rounds.stage(p, "R001")["code"], "respond")  # version alone is not a response
         self.write("research/rounds/R001/plan.md", PLAN.replace("version: 1", "version: 3"))
         self.assertTrue(any("两轮" in w for w in rounds.lint_plan(p, "R001")["warnings"]))
 

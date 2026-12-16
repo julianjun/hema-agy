@@ -48,7 +48,12 @@ def preflight(p: P, rid: str, eid: str) -> Dict[str, Any]:
     f = card["fields"]
     if not f.get("正常应该看到") or not f.get("看到什么算意外"):
         raise LabError("%s 的卡片没写跑前预期（正常应该看到 / 看到什么算意外），不能跑。" % eid)
-    return {"round": rid, "exp": eid, "card": card}
+    result = rounds.parse_results(read_text(d / "results.md")).get(eid, {})
+    if result.get("state", "").startswith("停下问你") and not rounds.answered(p, rid, eid, result["question"]):
+        raise LabError("%s 还在等研究员回答，其他批准项可继续。" % eid)
+    if any(r.get("exp") == eid and r.get("status") == "running" for r in list_runs(p, rid)):
+        raise LabError("%s 已在运行，先核对现有进程，避免重复启动。" % eid)
+    return {"round": rid, "exp": eid, "card": card, "question": result.get("question", "")}
 
 
 def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = "",
@@ -57,6 +62,11 @@ def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = 
         raise LabError("在 -- 后面写要运行的命令，例如：lab run R003 E1 --data 数据集A -- python src/train.py")
     info = preflight(p, rid, eid)
     rid, eid = info["round"], info["exp"]
+    decision = None
+    if info["question"] and rounds.answered(p, rid, eid, info["question"]):
+        decision = rounds.load_answers(p, rid)[eid][-1]
+        if not note.strip():
+            raise LabError("%s 已收到回答。用 --note 简记据此改了什么，照旧也写一句。" % eid)
     run_id = stamp() + (("-" + "".join(ch for ch in name if ch.isalnum() or ch in "-_")[:30]) if name else "")
     rd = p.runs / rid / eid / run_id
     rd.mkdir(parents=True, exist_ok=False)
@@ -69,9 +79,14 @@ def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = 
         "cuda": os.environ.get("CUDA_VISIBLE_DEVICES", ""), "started": now(), "status": "running",
         "plan_data": info["card"]["fields"].get("数据", ""),
     }
+    if decision:
+        meta["decision"] = decision
+    meta["card"] = rounds.card_hash(info["card"])
     warn = data_mismatch(p, declared, meta["plan_data"])
     if warn:
         meta["data_warning"] = warn
+    if detach:
+        meta["detached"] = True
     write_json(rd / "meta.json", meta)
     env = dict(os.environ, LAB_RUN_DIR=str(rd), LAB_ROUND=rid, LAB_EXP=eid, PYTHONUNBUFFERED="1")
     if detach:
@@ -80,9 +95,9 @@ def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = 
         sup = subprocess.Popen([sys.executable, "-c", code, tool, str(rd)], cwd=str(p.root), env=env,
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                start_new_session=True)
-        meta.update({"supervisor_pid": sup.pid, "detached": True})
-        write_json(rd / "meta.json", meta)
-        return {"dir": rd, "meta": meta}
+        # Only the child writes subsequent status, even when it exits immediately.
+        meta["supervisor_pid"] = sup.pid
+        return {"dir": rd, "meta": meta, "supervisor": sup}
     meta = supervise(rd, echo=True)
     return {"dir": rd, "meta": meta}
 
@@ -90,6 +105,8 @@ def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = 
 def supervise(rd: Path, echo: bool = False) -> Dict[str, Any]:
     """Run meta.json's command with output into log.txt, then stamp status, exit code and minutes."""
     meta = read_json(rd / "meta.json", {}) or {}
+    if meta.get("detached"):
+        meta["supervisor_pid"] = os.getpid()
     env = dict(os.environ, LAB_RUN_DIR=str(rd), LAB_ROUND=meta.get("round", ""), LAB_EXP=meta.get("exp", ""),
                PYTHONUNBUFFERED="1")
     t0 = time.time()
@@ -142,7 +159,8 @@ def list_runs(p: P, rid: Optional[str] = None) -> List[Dict[str, Any]]:
     base = p.runs
     if not base.is_dir():
         return out
-    for meta_path in sorted(base.glob("R*/E*/*/meta.json")):
+    pattern = "%s/E*/*/meta.json" % (norm_round(rid) if rid else "R*")
+    for meta_path in sorted(base.glob(pattern)):
         meta = read_json(meta_path, {}) or {}
         if rid and meta.get("round") != norm_round(rid):
             continue

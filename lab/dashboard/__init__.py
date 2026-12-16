@@ -61,7 +61,7 @@ class App:
         with self.lock:
             if path == "/api/approve":
                 decisions = {k: (v[0], v[1] if len(v) > 1 else "") for k, v in (body.get("decisions") or {}).items()}
-                rounds.decide(p, body["round"], decisions, via="dashboard")
+                rounds.decide(p, body["round"], decisions, via="dashboard", displayed=body.get("displayed"))
                 return 200, {"ok": True, "stage": rounds.stage(p, rounds.norm_round(body["round"]))}
             if path == "/api/pick":
                 rid = rounds.norm_round(body["round"])

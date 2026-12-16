@@ -33,6 +33,7 @@ class BridgeCase(ProjectCase):
         os.environ["MOCK_LOG"] = str(self.root / ".lab" / "mock.jsonl")
         rounds.new_round(self.p, "我想看看小目标是不是特别差")
         self.write("research/rounds/R001/plan.md", PLAN)
+        rounds.decide(self.p, "R001", {"E1": ("approved", ""), "E2": ("approved", "")}, via="test")
         self.write("research/rounds/R001/results.md", RESULTS)
 
     def argv_log(self, binary):
@@ -72,8 +73,7 @@ class GeminiTest(BridgeCase):
         res = ask.ask_gemini(self.p, "observe", "R001")
         self.assertEqual(res["status"], "partial")
         self.assertTrue(res["denials"])
-        meta, _ = read_md(self.p.round_dir("R001") / "observations.md")
-        self.assertIn("warning", meta)
+        self.assertFalse((self.p.round_dir("R001") / "observations.md").exists())
         self.assertIn("动作被拒绝", ask.describe(res, "Gemini"))
 
     def test_empty_output_is_failure_and_nothing_written(self):

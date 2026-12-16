@@ -105,9 +105,9 @@ def dossier(p: P, row: Dict[str, Any]) -> str:
         L += ["## 研究员为什么留", "", row["why"], ""]
     if row.get("note"):
         L += ["> 注意：%s" % row["note"], ""]
-    L += ["## 现象：Gemini 当时的原始观察（%s %s）" % (rid, oid), "", (o["text"] if o else "（原观察找不到了）"), "",
+    L += ["## 现象：执笔方当时的原始观察（%s %s）" % (rid, oid), "", (o["text"] if o else "（原观察找不到了）"), "",
           "## Codex 的核对", "", (check["text"] if check else "（没有核对）"), "",
-          "## Gemini 对核对的回应", "", (reply["text"] if reply else "（没有回应）"), "",
+          "## 执笔方对核对的回应", "", (reply["text"] if reply else "（没有回应）"), "",
           "## 它来自哪些实验", "", "研究员在 %s 的原话：" % rid, "", "> " + words.replace("\n", "\n> "), ""]
     for eid in row.get("exps") or (o["exps"] if o else []):
         c = cards.get(eid)
@@ -118,6 +118,8 @@ def dossier(p: P, row: Dict[str, Any]) -> str:
         if dec:
             L.append("- **研究员的决定**：%s（%s）%s" % (rounds.APPROVAL_STATES.get(dec.get("state"), dec.get("state")),
                                                  dec.get("at", ""), ("：" + dec["note"]) if dec.get("note") else ""))
+        for a in rounds.load_answers(p, rid).get(eid, []):
+            L += ["- 当时的问题 " + a["question"], "- 研究员回答 " + a["answer"]]
         L += ["", "#### 结果（Codex 只记事实）", "", results[eid]["text"] if eid in results else "（没有结果）", "",
               "#### 运行记录（输出在服务器本机，不在 git 里）", ""]
         mine = [r for r in runs if r.get("exp") == eid]
@@ -125,6 +127,7 @@ def dossier(p: P, row: Dict[str, Any]) -> str:
                                                          "（有未提交改动）" if r.get("git_dirty") else "",
                                                          "、".join(r.get("data") or []) or "未声明", r.get("cmd_text", ""))
               for r in mine] or ["- （没有 lab run 记录）"]
+        L += ["- 按答复执行 " + r["note"] for r in mine if r.get("decision") and r.get("note")]
         L.append("")
     return "\n".join(L)
 
@@ -164,7 +167,7 @@ def render(p: P) -> None:
                                                                      mark, r["id"]))
             now_ = _final_wording(p, r)
             if now_:
-                out.append("  - 核对之后 Gemini 的说法：%s" % now_)
+                out.append("  - 核对之后执笔方的说法：%s" % now_)
             if r.get("why"):
                 out.append("  - 研究员为什么留：%s" % r["why"])
             if r.get("note"):
