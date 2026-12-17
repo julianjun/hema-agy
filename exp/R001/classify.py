@@ -62,6 +62,16 @@ def subset(d,tag):
     keep=[r['split']!='testb' and bool(r[tag]) for r in rows]
     names,y,tr,va,te=partition(rows,tag,keep)
     alltrain=np.array([i for i,r in enumerate(rows) if keep[i] and r['split']=='train'])
+    if d=='Ace8' and tag=='label':
+        # The other three classes have no official WB validation split.
+        rng=np.random.default_rng(43)
+        for k in set(y[tr])-set(y[va]):
+            groups=sorted({rows[i]['parent'] for i in tr if y[i]==k})
+            chosen=set(rng.choice(groups,round(.12*len(groups)),replace=False))
+            add=np.array([i for i in tr if rows[i]['parent'] in chosen],int)
+            va=np.r_[va,add];tr=np.setdiff1d(tr,add)
+    assert all(len(set(y[group]))==len(names) for group in [tr,alltrain])
+    assert set(y[te])<=set(y[tr])
     return ok,names,y,tr,va,te,alltrain
 def embedding(d,m):
     src=next(R.glob('E4/*-embeddings'))

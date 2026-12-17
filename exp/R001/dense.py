@@ -14,7 +14,7 @@ def mask(d,i,n,task):
     arr=np.load(source(d)/f'{d}_mask.npy',mmap_mode='r')
     masks=torch.as_tensor(arr[i])
     if d=='WB' and task!='six':
-        masks=torch.tensor([0,1,2,0,0,1],dtype=torch.uint8)[masks.long()]
+        masks=torch.from_numpy(np.array([0,1,2,0,0,1],np.uint8)[masks.numpy()])
     if task=='bin':masks=(masks>0).byte()
     if masks.shape[-1]!=n:masks=F.interpolate(masks[:,None],(n,n),mode='nearest')[:,0]
     return masks
@@ -39,7 +39,7 @@ def tune(x,y,tr,va,k,path,epochs=10,params=None):
     n=y.shape[-1]
     device=torch.cuda.current_device()
     free=torch.cuda.mem_get_info(device)[0]
-    if x.nbytes+y.nbytes+5*1024**3<free:
+    if x.nbytes+y.nbytes+7*1024**3<free and (os.environ['LAB_EXP']=='E1' or x.nbytes<4*1024**3):
         x=x.cuda()
     y=y.cuda()
     best=-1;curves=[]
@@ -52,7 +52,7 @@ def tune(x,y,tr,va,k,path,epochs=10,params=None):
             h.train();losses=[]
             for ix in batches(rng.permutation(tr),32):
                 z=logits(h,pull(x,ix),n)
-                loss=F.cross_entropy(z,y[ix].long())
+                loss=F.cross_entropy(z,y[ix].cuda().long())
                 opt.zero_grad(set_to_none=True);loss.backward();opt.step()
                 losses.append(loss.detach())
             h.eval();iou=0.
@@ -150,12 +150,14 @@ def e4(m,net,n,path):
             h=train(x,y,trp,vap,k,path/f'{d}_{task}.json',d!='WB')
             heads[d,task,'full',0]=h
             if task in ('tri','bin','six'):
+                canonical=mask(d,ix[use],512,task)
                 for seed in [17,37,57]:
-                    s=use[support(y[use],k,seed)]
+                    s=use[support(canonical,k,seed)]
+                    assert len(y[s].unique())==k,(d,m,task,s)
                     supports[f'{d}_{task}_{seed}']=ix[s].tolist()
                     heads[d,task,'proto',seed]=Proto(x[s],y[s],k)
                     heads[d,task,'linear',seed]=tune(x[s],y[s],np.arange(5),[],k,path/f'{d}_{task}_{seed}.json',epochs=30,params=[(.001,.0001)])[0]
-            del y
+            del y,canonical
         del x
         torch.cuda.empty_cache()
         (path/'support.json').write_text(json.dumps(supports))
@@ -220,6 +222,6 @@ def worker(spec):
         del net;gc.collect();torch.cuda.empty_cache()
 if __name__=='__main__':
     jobs=[['BloomB'],['BloomS','Red224'],['DINOv2','RedDino'],['DINOv3']] if os.environ['LAB_EXP']=='E4' else [['BloomB'],['BloomS'],['DINOv2','RedDino'],['DINOv3']]
-    if os.environ['LAB_EXP']=='E4':jobs=[['ResNet50'],['BloomB','Red224'],['DINOv2','RedDino'],['DINOv3','BloomS']]
-    if 'mini' in sys.argv:jobs=[['BloomS']]
+    if os.environ['LAB_EXP']=='E4':jobs=[['DINOv3','BloomS'],['ResNet50'],['BloomB','Red224'],['DINOv2','RedDino']]
+    if 'mini' in sys.argv:jobs=[['BloomS','ResNet50','Red224']]
     with ProcessPoolExecutor(len(jobs)) as pp:list(pp.map(worker,enumerate(jobs)))

@@ -37,7 +37,7 @@ def e1():
                         recalls.append(dict(model=m,source=s,target=t,method=method,view=v,label=l,n=sum(stat['confusion'][i]),recall=stat['recall'][i]))
                 results.append(dict(task=typ,**r))
         print(typ,len(data))
-        assert len(data)==(500 if typ=='segmentation' else 0) or len(data)==(320 if typ=='segmentation' else 2420),len(data)
+        assert len(data)==(320 if typ=='segmentation' else 2420),len(data)
         joined=[]
         for (m,s,t,method,v),r in data.items():
             if s=='Ra2':continue
@@ -103,7 +103,21 @@ def e4():
     for m in models+['Red224']:
         for d in ['BM49','BBBC']:
             means.append(dict(task_type='segmentation',model=m,dataset=d,source='N/A',task='bin',mode='zero',head='N/A',mean='N/A',std=''))
+    for m in models:
+        means.append(dict(task_type='classification',model=m,dataset='TestB',source='N/A',task='two',mode='paired5',head='N/A',mean='N/A',std=''))
     write('summary.csv',means)
+    pairs=[]
+    for (typ,m,d,s,task,mode,method),vs in sets.items():
+        if mode!='zero':continue
+        for head in ['linear','proto']:
+            target='paired5' if typ=='classification' else 'support5'
+            a=sets[typ,m,d,d,task,target,head]
+            assert len(a)==3
+            pairs.append(dict(task_type=typ,model=m,dataset=d,source=s,task=task,head=head,zero=vs[0],mean5=np.mean(a),sd5=np.std(a,ddof=1),gain_pp=100*(np.mean(a)-vs[0])))
+    write('paired.csv',pairs)
+    for typ in ['classification','segmentation']:
+        gain=[r['gain_pp'] for r in pairs if r['task_type']==typ and r['head']=='linear' and r['model']!='Red224']
+        print('paired gain pp',typ,len(gain),np.percentile(gain,[0,50,100]))
     keys=set.intersection(*(set(radar[m]) for m in models))
     axes=[(t,g) for t in ['classification','segmentation'] for g in ['full','zero','five']]
     theta=np.linspace(0,2*np.pi,6,endpoint=False)
@@ -135,3 +149,39 @@ def e4():
             fig.tight_layout();pdf.savefig(fig);plt.close(fig)
 if __name__=='__main__':
     (e1 if os.environ['LAB_EXP']=='E1' else e4)()
+
+def verify_dense():
+    exp=os.environ['LAB_EXP']
+    root=find(exp,'dense')
+    coverage={};supports={};checks=[]
+    for path in sorted(root.glob('*/scores.csv')):
+        m=path.parent.name
+        assert (path.parent/'done').is_file()
+        rows=read(path)
+        if exp=='E4':
+            manifest=json.loads((path.parent/'support.json').read_text())
+            for key,s in manifest.items():
+                d=key.split('_')[0]
+                assert len(set(s))==5
+                assert supports.setdefault(key,s)==s,(key,m)
+                assert all(meta(d)[i]['split']=='train' for i in s)
+        for r in rows:
+            d=r['target']
+            assert np.isfinite(float(r['miou']))
+            k=sum(bool(r['iou'+str(j)]) for j in range(6))
+            for metric in ['iou','dice']:
+                value=np.nanmean([float(r[metric+str(j)]) for j in range(k)])
+                assert abs(value-float(r['miou' if metric=='iou' else 'dice']))<1e-5
+            path1=path.parent/(r['file']+'.csv.gz')
+            with gzip.open(path1,'rt') as f:
+                a=np.loadtxt(f,skiprows=1,delimiter=',')
+            query=ids(d,'test')
+            assert len(a)==len(query)==int(r['n']) and np.array_equal(a[:,0],query)
+            assert np.isfinite(a[:,[1,3,4]]).all()
+            assert np.all((a[:,1]>=0)&(a[:,1]<=1))
+            checks.append(dict(model=m,code=r['file'],n=len(a)))
+        coverage[m]=len(rows)
+    assert set(coverage.values())==({64} if exp=='E1' else {119})
+    print('seg verified',coverage,'sample rows',sum(a['n'] for a in checks))
+    write('verified_dense.csv',checks)
+if __name__=='__main__':verify_dense()
