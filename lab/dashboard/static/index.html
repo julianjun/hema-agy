@@ -1,38 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>课题看板</title>
+<meta name="referrer" content="no-referrer">
+<title>课题工作台</title>
 <link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/notes.js"></script>
+<script defer src="/static/app.js"></script>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <div class="topic" id="topic">课题看板</div>
-    <div class="sub" id="topic-sub"></div>
+<header>
+  <a class="brand" href="#/"><span id="mark"></span><strong id="topic">课题工作台</strong></a>
+  <div id="venue" class="row"></div>
+  <div class="tools row">
+    <a id="snapshot" class="pill" href="#/compute">算力</a>
+    <button id="auth" class="pill" disabled>检查权限</button>
+    <button id="notes" class="pill" title="选择文字做标记，查看本页笔记" hidden>笔记</button>
+    <button id="refresh" title="刷新" aria-label="刷新"></button>
+    <button id="theme" title="切换主题" aria-label="切换主题"></button>
   </div>
-  <div class="countdown" id="countdown"></div>
 </header>
+<form id="unlock" hidden>
+  <label for="password">粘贴 lab dash 终端的口令或完整链接即可操作</label>
+  <input id="password" type="password" autocomplete="off" placeholder="口令或完整链接 (?t=…)" required>
+  <button class="primary">解锁</button>
+</form>
+<div id="restart" role="alert" hidden></div>
 <div class="shell">
-  <nav class="side">
-    <a href="#/" data-nav="home">总览</a>
-    <a href="#/rounds" data-nav="rounds">每一轮</a>
-    <a href="#/lines" data-nav="lines">线索库</a>
-    <a href="#/data" data-nav="data">数据集</a>
-    <a href="#/trash" data-nav="trash">回收站</a>
-    <div class="side-foot">
-      <div class="legend"><span class="who gemini">Gemini</span> 听懂你、出方案、找意外</div>
-      <div class="legend"><span class="who codex">Codex</span> 检索、审稿、跑实验、核数字</div>
-      <div class="legend"><span class="who you">你</span> 批准、挑线索、拍板</div>
-    </div>
-  </nav>
-  <div class="col">
-    <div id="banner"></div>
-    <main id="main"><div class="loading">加载中…</div></main>
-  </div>
+  <aside><nav aria-label="主导航"></nav><button id="new" class="primary" data-write="new">开新一轮</button>
+    <footer><strong>课题工作台</strong><span>本地运行 · 仅供研究使用</span></footer>
+  </aside>
+  <main id="main"><div class="empty">正在读取课题记录…</div></main>
 </div>
-<div id="toast"></div>
-<script src="/static/app.js"></script>
+<div id="savebar" class="row" hidden>
+  <strong></strong><button id="undo">撤销</button><button class="primary" data-write="approve">保存我的决定</button>
+</div>
+<div class="row" id="pens" role="toolbar" aria-label="标记文字" hidden>
+  <button data-pen="bold"><b>加粗</b></button>
+  <button data-pen="red" class="pen-red">红字</button><button data-pen="blue" class="pen-blue">蓝字</button>
+  <button data-pen="wave" class="pen-wave">波浪线</button>
+  <button data-pen="yellow" class="pen-yellow">荧光黄</button><button data-pen="mint" class="pen-mint">荧光绿</button>
+  <button data-pen="erase" title="清除这段选文的所有标记">清除</button>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div id="toast" role="status"></div>
 </body>
 </html>

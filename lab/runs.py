@@ -57,7 +57,7 @@ def preflight(p: P, rid: str, eid: str) -> Dict[str, Any]:
 
 
 def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = "",
-          detach: bool = False, note: str = "") -> Dict[str, Any]:
+          detach: bool = False, note: str = "", gpu: str = "") -> Dict[str, Any]:
     if not cmd:
         raise LabError("在 -- 后面写要运行的命令，例如：lab run R003 E1 --data 数据集A -- python src/train.py")
     info = preflight(p, rid, eid)
@@ -76,19 +76,21 @@ def start(p: P, rid: str, eid: str, cmd: List[str], name: str = "", data: str = 
         "cwd": str(p.root), "data": declared, "note": note,
         "git": _git(p.root, "rev-parse", "--short", "HEAD"),
         "git_dirty": bool(_git(p.root, "status", "--porcelain", "--untracked-files=no")),
-        "cuda": os.environ.get("CUDA_VISIBLE_DEVICES", ""), "started": now(), "status": "running",
+        "cuda": gpu or os.environ.get("CUDA_VISIBLE_DEVICES", ""), "started": now(), "status": "running",
         "plan_data": info["card"]["fields"].get("数据", ""),
     }
     if decision:
         meta["decision"] = decision
     meta["card"] = rounds.card_hash(info["card"])
-    warn = data_mismatch(p, declared, meta["plan_data"])
+    warn = data_mismatch(p, declared, info["card"]["text"])
     if warn:
         meta["data_warning"] = warn
     if detach:
         meta["detached"] = True
     write_json(rd / "meta.json", meta)
     env = dict(os.environ, LAB_RUN_DIR=str(rd), LAB_ROUND=rid, LAB_EXP=eid, PYTHONUNBUFFERED="1")
+    if gpu:
+        env["CUDA_VISIBLE_DEVICES"] = gpu
     if detach:
         tool = str(Path(__file__).resolve().parent.parent)
         code = "import sys; sys.path[:0] = [sys.argv.pop(1)]; from lab.runs import supervise; supervise(__import__('pathlib').Path(sys.argv[1]))"
@@ -109,6 +111,8 @@ def supervise(rd: Path, echo: bool = False) -> Dict[str, Any]:
         meta["supervisor_pid"] = os.getpid()
     env = dict(os.environ, LAB_RUN_DIR=str(rd), LAB_ROUND=meta.get("round", ""), LAB_EXP=meta.get("exp", ""),
                PYTHONUNBUFFERED="1")
+    if meta.get("cuda"):
+        env["CUDA_VISIBLE_DEVICES"] = meta["cuda"]
     t0 = time.time()
     with open(rd / "log.txt", "ab") as log:
         try:

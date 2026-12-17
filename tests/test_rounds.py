@@ -49,7 +49,7 @@ author: gemini
 - **涉及**：E2
 """
 
-REPLY = """# R001 对核对的回应
+OLD_REPLY = """# R001 对核对的回应
 
 ## O1
 - **判断**：无异议
@@ -67,6 +67,9 @@ REPLY = """# R001 对核对的回应
 先看 O1。
 """
 
+REPLY = OLD_REPLY.replace("## O2", "### 最终完整表述\n小目标 Dice 低于预期，漏标影响仍待验证。\n\n## O2").replace(
+    "## 给研究员的话", "### 最终完整表述\n21 张漏标中的 15 张在边缘，原因待核实。\n\n## 给研究员的话")
+
 CHECK = """# R001 核对
 
 ## O1
@@ -79,6 +82,82 @@ CHECK = """# R001 核对
 - **可能是 bug**：无
 - **说法**：可以
 """
+
+
+class ReportTest(ProjectCase):
+    def test_figure_formats_and_pages(self):
+        for sep in ("—", "--", "：", ":", "-"):
+            with self.subTest(sep=sep):
+                self.assertEqual(rounds._parse_figures("- [分割图](charts/e.pdf#page=4) %s 看横轴" % sep),
+                                 [dict(title="分割图", path="charts/e.pdf", page=4, caption="看横轴")])
+        self.assertEqual(rounds._parse_figures(
+            "正文 [图](a.png)\n- [样本](runs/a.png)\n- [无效](b.pdf#page=0)\n- [无效](b.pdf#page=-1)"),
+            [dict(title="样本", path="runs/a.png", page=None, caption="")])
+
+    def test_structured_results_and_facts(self):
+        rid = rounds.new_round(self.p, "看分组")
+        self.write("research/rounds/R001/plan.md", PLAN)
+        self.write("research/rounds/R001/check.md", CHECK)
+        tables = "|组|值|\n|---|---:|\n|甲|1|\n\n|组|值|\n|---|---:|\n|乙|2|"
+        text = """## E1 · 一项
+- **状态**：完成
+- **一句话摘要（可选）**：两组
+- **和方案不一样的地方**：无
+- **对照跑前预期**：相符
+### 核心结果
+%s
+### 精选图表与实拍样例
+- [样本](runs/a.png) — 左右对照
+### 工程与复现细节
+- **状态**：仅用于说明
+- **分组表**：scores.csv
+### 评论
+不应带入
+""" % tables
+        res = rounds.parse_results(text)
+        x = res["E1"]
+        self.assertEqual((x["summary"], x["diff"], x["expect"]), ("两组", "无", "相符"))
+        self.assertEqual(x["core_md"], tables)
+        self.assertEqual(x["figures"][0]["caption"], "左右对照")
+        self.assertEqual(x["details_md"], "- **状态**：仅用于说明\n- **分组表**：scores.csv")
+        self.assertEqual(x["state"], "完成")
+        self.assertTrue(x["final"])
+        self.assertIn("### 评论", x["text"])
+        facts = rounds.facts(self.p, rid, res)
+        self.assertIn(tables, facts)
+        self.assertIn("scores.csv", facts)
+        self.assertNotIn("不应带入", facts)
+        self.assertNotIn("per_group.csv", facts)
+        self.assertNotIn("仅用于说明", facts)
+        alt = text.replace("核心结果", "主要数字").replace("图表与实拍样例", "图表").replace("工程与复现细节", "细节与复现")
+        for k in ("core_md", "figures", "details_md"):
+            self.assertEqual(rounds.parse_results(alt)["E1"][k], x[k])
+        old = rounds.parse_results(RESULTS)["E1"]
+        self.assertIn("0.41", old["fields"]["主要数字"])
+        self.assertEqual((old["core_md"], old["figures"], old["details_md"]), ("", [], ""))
+        self.assertEqual(rounds._subsections(old["text"]), (old["text"], {}))
+
+    def test_reply_subsections_do_not_override_judgment_or_lint(self):
+        obs, checks = rounds.parse_observations(OBS), rounds.parse_check(CHECK)
+        old = rounds.parse_reply(OLD_REPLY)
+        self.assertEqual(rounds.lint_reply(obs, checks, old), [])
+        item = old["items"]["O1"]
+        self.assertEqual((item["title"], item["final_md"], item["figures"]), ("", "", []))
+        body = "- **判断**：我错了\n- **回应**：正文条目\n\n|甲|乙|\n|---|---|\n|1|2|"
+        for title, gallery in (("最终完整表述", "关键证据图"), ("完整表述", "证据图")):
+            text = OLD_REPLY.replace("## O1\n", "## O1 · 修订标题\n").replace(
+                "## O2", "- **下一步**：核对\n### %s\n%s\n### %s\n- [曲线](charts/e.pdf#page=4) — 图注\n## O2"
+                % (title, body, gallery))
+            reply = rounds.parse_reply(text)
+            x = reply["items"]["O1"]
+            self.assertEqual((x["title"], x["next"], x["final_md"]), ("修订标题", "核对", body))
+            self.assertEqual(x["figures"][0]["page"], 4)
+            self.assertNotIn("正文条目", x["header"])
+            for key in ("judgment", "kind", "reply", "now", "sure"):
+                self.assertEqual(x[key], item[key])
+            self.assertEqual(rounds.lint_reply(obs, checks, reply), [])
+            missing = rounds.parse_reply(text.replace("- **回应**：数字都对上了", ""))
+            self.assertTrue(rounds.lint_reply(obs, checks, missing))
 
 
 class FlowTest(ProjectCase):
@@ -252,6 +331,28 @@ class FlowTest(ProjectCase):
         self.assertEqual(rounds.next_round_id(p), "R002")  # binned ids are not reused
         rounds.restore_round(p, rid)
         self.assertEqual(len(lines.visible(p)), 1)
+
+    def test_missed_clues_and_promoted_observation_curation(self):
+        from lab import board
+        p = self.p
+        rid = rounds.new_round(p, "试试")
+        self.write("research/rounds/R001/plan.md", PLAN)
+        self.write("research/rounds/R001/observations.md", OBS)
+        self.write("research/rounds/R001/check.md", CHECK + "\n## 可能漏掉的线索\n### M1 · 灰度崩溃\n- **数据**：3.56%\n")
+        promoted_reply = REPLY + (
+            "\n## O3 · 采纳升格的新发现\n"
+            "- **判断**：无异议\n- **回应**：采纳 M1\n- **现在的说法**：灰度下崩溃\n- **现在的把握**：高\n- **涉及**：E1\n\n"
+            "### 最终完整表述\n完整说明。\n\n"
+            "## 对 Codex 补充候选的取舍\n| 候选 | 取舍 | 理由 |\n|---|---|---|\n| M1 | 采纳升格 | 很有价值 |\n"
+        )
+        self.write("research/rounds/R001/reply.md", promoted_reply)
+        detail = board.round_detail(p, rid)
+        self.assertIn("灰度崩溃", detail["check_missed"])
+        self.assertIn("采纳升格", detail["reply"]["missed"])
+        self.assertEqual(detail["reply"]["items"]["O3"]["exps"], ["E1"])
+        row = lines.keep(p, rid, "O3", "star", "很反常", via="test")
+        self.assertEqual(row["title"], "采纳升格的新发现")
+        self.assertEqual(row["exps"], ["E1"])
 
 
 class HumanOnlyTest(ProjectCase):

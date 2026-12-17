@@ -19,7 +19,7 @@ deadline_note: 按往年估计，官方日期公布后改
 - 目前我主要关注 DinoBloom 和 RedDino，其中 DinoBloom 是主要前作。
 
 ## 资源
-- 显卡共 4 张 NVIDIA GeForce RTX 3090，每张显存 24 GB，与实验室共用。
+- CPU 共 96 核，内存 251 GiB；显卡共 4 张 NVIDIA GeForce RTX 3090，每张显存 24 GB，与实验室共用。
 - 正在收集和整理公开数据集，目标是建成可供后续实验统一复用的数据库。各数据集的位置和整理情况记录在 [数据集笔记](datasets/)。
 - 每轮用时以快速迭代为优先，暂未指定固定时长。
 

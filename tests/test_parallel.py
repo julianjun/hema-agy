@@ -149,6 +149,62 @@ class BridgeAcceptance(BridgeCase):
             self.assertEqual(ask.ask_codex(self.p, "check", "R001")["status"], "ok")
             self.assertEqual(list(rounds.parse_check(read_text(path))), ["O1", "O2"])
 
+    def test_promotion_survives_incremental_merge_and_uses_new_number(self):
+        d = self.p.round_dir("R001")
+        self.write("research/rounds/R001/observations.md", OBS)
+        review = CHECK + "\n## 可能漏掉的线索\n### M1 · 分组差异\n分组数据"
+        merged = ask._merge_sections("# 核对", review, ["O1", "O2"])
+        self.assertEqual(rounds.candidate_ids(merged), ["M1"])
+        self.write("research/rounds/R001/check.md", merged)
+        self.assertIn("M1", rounds.observation_states(d))
+        answer = REPLY + """
+## O3 · 分组差异
+- **判断**：无异议
+- **回应**：采纳 M1
+- **现在的说法**：反向变化
+- **涉及**：E1
+### 最终完整表述
+按来源分组后，两个方向的变化不同，需进一步验证。
+## 对 Codex 补充候选的取舍
+| 候选 | 取舍 | 理由 |
+|---|---|---|
+| M1 | 采纳升格 O3 | 分组后方向不同 |
+"""
+        response = dict(status="ok", model="fixture", reported_model="fixture", effort="medium", sec=1, answer=answer)
+        with patch("lab.ask.run_gemini", return_value=response):
+            res = ask.ask_gemini(self.p, "reply", "R001")
+        self.assertEqual(res["status"], "ok", res)
+        self.assertIn("采纳升格 O3", read_text(d / "reply.md"))
+        self.assertIn("先看 O1", read_text(d / "reply.md"))
+        states = rounds.observation_states(d)
+        self.assertEqual(states["O3"]["code"], "curate")
+        self.assertNotIn("M1", states)
+        self.assertIn("O4", rounds.facts(self.p, "R001"))
+        self.assertIn("O3", [o["id"] for o in board.overview(self.p)["recent"]])
+
+    def test_short_reply_and_missing_evidence_are_flagged(self):
+        from lab.media import evidence_errors
+        from tests.test_rounds import OLD_REPLY
+        d = self.p.round_dir("R001")
+        for name, body in (("observations", OBS), ("check", CHECK), ("reply", OLD_REPLY)):
+            self.write("research/rounds/R001/" + name + ".md", body)
+        self.assertEqual(rounds.observation_states(d)["O1"]["code"], "reply")
+        self.write("research/rounds/R001/results.md", """## E1 · 分组
+- **状态**：完成
+### 核心结果
+**表 1-1　结果**
+|组|分|
+|---|---|
+|甲|1|
+### 精选图表与实拍样例
+- [图](charts/no.pdf#page=2) — 对照
+""")
+        self.write("research/rounds/R001/reply.md", REPLY.replace("小目标 Dice", "[缺表](results.md#table-1-2) 小目标 Dice"))
+        self.assertIn("关键证据图", str(rounds.observation_states(d)["O1"]["gaps"]))
+        errors = str(evidence_errors(self.p, "R001"))
+        self.assertIn("charts/no.pdf#page=2", errors)
+        self.assertIn("1-2", errors)
+
     def test_model_choices_are_separate_and_exact(self):
         catalog = ask.parse_model_list("gemini-4-neon-xhigh\tNeon (XHigh)\ngemini-4-neon-high\tNeon (High)\n"
                                        "gemini-4-neon-medium\tNeon (Medium)\nclaude-opus-5-5-medium\tOpus\n"

@@ -307,17 +307,41 @@ def lint_response(plan, review):
 FINAL_STATES = ("失败", "完成", "部分完成", "没跑", "停下问你", "放弃")
 
 
+def _subsections(sec: str) -> Tuple[str, Dict[str, str]]:
+    parts = re.split(r"^###[ \t]+(.+)$", sec, flags=re.M)
+    if len(parts) == 1:
+        return sec, {}
+    return parts[0].strip(), {k.strip(): v.strip() for k, v in zip(parts[1::2], parts[2::2])}
+
+
+def _parse_figures(text: str) -> List[Dict[str, Any]]:
+    figures = []
+    for line in text.splitlines():
+        m = re.fullmatch(r"\s*[-*+]\s+\[([^\]]+)\]\(([^)#]+?)(?:#page=([1-9][0-9]*))?\)"
+                         r"\s*(?:(?:—|--|：|:|-)\s*(.*))?", line)
+        if m:
+            title, path, page, caption = m.groups()
+            figures.append({"title": title.strip(), "path": path.strip(), "page": int(page) if page else None,
+                            "caption": (caption or "").strip()})
+    return figures
+
+
 def parse_results(text: str) -> Dict[str, Dict[str, Any]]:
     _, body = _front(text)
     out = {}
     for eid, title, sec in sections(body, r"E\d+"):
-        f = fields(sec)
+        header, subs = _subsections(sec)
+        f = fields(header)
+        get = lambda pre: next((v for k, v in f.items() if k.startswith(pre)), "")  # noqa: E731
         state = ""
         for k, v in f.items():
             if k.startswith("状态"):
                 state = v.split("。")[0].strip()
-        question = next((v for k, v in f.items() if k.startswith("问你")), "")
-        out[eid] = {"title": title, "state": state, "question": question, "fields": f, "text": sec,
+        out[eid] = {"title": title, "state": state, "question": get("问你"), "fields": f, "text": sec,
+                    "summary": get("一句话摘要"), "diff": get("和方案不一样"), "expect": get("对照跑前预期"),
+                    "core_md": subs.get("核心结果") or subs.get("主要数字", ""),
+                    "figures": _parse_figures(subs.get("精选图表与实拍样例") or subs.get("精选图表", "")),
+                    "details_md": subs.get("工程与复现细节") or subs.get("细节与复现", ""),
                     "final": any(state.startswith(s) for s in FINAL_STATES)}
     return out
 
@@ -369,16 +393,26 @@ def lint_check(obs: Dict[str, Any], checks: Dict[str, Dict[str, Any]]) -> List[s
     return probs
 
 
+def parse_check_missed(text: str) -> str:
+    _, body = _front(text)
+    return named_section(body, r"可能漏掉的线索")
+
+
 def parse_reply(text: str) -> Dict[str, Any]:
     meta, body = _front(text)
     out = {}
     for oid, title, sec in sections(body, r"O\d+"):
-        f = fields(sec)
+        header, subs = _subsections(sec)
+        f = fields(header)
         get = lambda pre: next((v for k, v in f.items() if k.startswith(pre)), "")  # noqa: E731
         judge = get("判断")
+        exps = sorted(set(re.findall(r"(?<![A-Za-z0-9])E\d+", get("涉及") or sec)))
         out[oid] = {"judgment": judge, "kind": judgment_of(judge), "reply": get("回应"), "now": get("现在的说法"),
-                    "sure": get("现在的把握"), "next": get("下一步"), "text": sec}
-    return {"meta": meta, "items": out, "note": named_section(body, r"给研究员的话"), "body": body}
+                    "sure": get("现在的把握"), "next": get("下一步"), "text": sec, "title": title, "exps": exps,
+                    "header": header, "final_md": subs.get("最终完整表述") or subs.get("完整表述", ""),
+                    "figures": _parse_figures(subs.get("关键证据图") or subs.get("证据图", ""))}
+    return {"meta": meta, "items": out, "note": named_section(body, r"给研究员的话"),
+            "missed": named_section(body, r"对\s*Codex\s*补充候选的取舍|对补充候选的取舍"), "body": body}
 
 
 def lint_reply(obs: Dict[str, Any], checks: Dict[str, Dict[str, Any]], reply: Dict[str, Any]) -> List[str]:
@@ -577,6 +611,8 @@ def trash_exp(p: P, rid: str, eid: str, why: str) -> None:
                     obs_ids.add(o["id"])
         if name in ("check.md", "reply.md"):
             obs_ids = set(trashed_exps(p, rid).get(eid, {}).get("observations", []))
+        if name == "reply.md":
+            obs_ids.update(oid for oid, r in parse_reply(text)["items"].items() if r["exps"] == [eid])
         new_body = body
         for sid, title, sec in sections(body, pattern):
             hit = (sid == eid) if pattern == r"E\d+" else (sid in obs_ids)
@@ -703,14 +739,23 @@ def explanation(d, eid):
     return _qhash("\n".join(body.strip() for title, body in parts if eid in re.findall(r"E\d+", title)))
 
 
-def reminders(p, rid):
-    from .runs import list_runs
+def reminders(p, rid, records=None):
+    from .runs import data_mismatch, list_runs
+    cards = {c["id"]: c for c in parse_plan(read_text(p.round_dir(rid) / "plan.md"))["cards"]}
     results = parse_results(read_text(p.round_dir(rid) / "results.md"))
     answers = load_answers(p, rid)
     notes = {}
-    for run in list_runs(p, rid):
+    for run in list_runs(p, rid) if records is None else records:
         if run.get("data_warning"):
-            notes[run["exp"]] = run["data_warning"]
+            card = cards.get(run["exp"])
+            warning = run["data_warning"]
+            # Older runs checked only the first line, missing nested dataset lists.
+            if card and run.get("card") == card_hash(card) and run.get("data"):
+                warning = data_mismatch(p, run["data"], card["text"])
+            if warning:
+                prior = notes.get(run["exp"], "")
+                if warning not in prior:
+                    notes[run["exp"]] = (prior + " " + run.get("run", "") + " " + warning).strip()
     for eid, x in results.items():
         if eid in answers and x["final"] and not x["state"].startswith("停下问你"):
             change = x["fields"].get("和方案不一样的地方", "")
@@ -747,7 +792,9 @@ def facts(p, rid, results=None):
         results = ready_results(p, rid)
     obs = parse_observations(read_text(d / "observations.md"))
     pending = unseen(results, obs)
-    first = max([int(o["id"][1:]) for o in obs["items"]] + [0]) + 1
+    used = {o["id"] for o in obs["items"]}
+    used.update(parse_reply(read_text(d / "reply.md"))["items"])
+    first = max([int(oid[1:]) for oid in used] + [0]) + 1
     lines = [read_md(d / "ask.md")[1], "待看结果 " + ("、".join(pending) or "无"),
              "新增观察从 O%d 开始，读完后在 observations.md 文件头保留以下一行" % first,
              "seen: " + " ".join(result_tags(results).values())]
@@ -758,16 +805,64 @@ def facts(p, rid, results=None):
         lines.append("## %s · %s" % (e, c["title"]))
         lines.extend("- **%s**：%s" % (key, value) for key, value in c["fields"].items())
         lines.extend("- **%s**：%s" % (k, v) for k, v in results[e]["fields"].items()
-                     if k.startswith(("状态", "跑法", "和方案不一样", "主要数字", "分组", "诊断材料", "对照跑前预期",
+                     if k.startswith(("状态", "一句话摘要", "跑法", "和方案不一样", "主要数字", "分组", "诊断材料", "对照跑前预期",
                                       "结果", "原始输出", "样本", "失败", "实际", "指标", "对照结果")))
+        result = results[e]
+        if result.get("core_md"):
+            lines.append("### 核心结果\n" + result["core_md"])
+        for fig in result.get("figures", []):
+            page = "#page=%d" % fig["page"] if fig["page"] else ""
+            lines.append("- [%s](%s%s) %s" % (fig["title"], fig["path"], page, fig["caption"]))
+        # Keep the same pointers to raw evidence after moving them into the drawer.
+        lines.extend("- **%s**：%s" % (k, v) for k, v in fields(result.get("details_md", "")).items()
+                     if k.startswith(("跑法", "分组", "诊断材料", "原始输出")))
     return "\n\n".join(lines)
 
 
-def observation_states(d):
-    """Independent queues per observation. A well-explained unknown is a finished check."""
+def candidate_ids(text):
+    return re.findall(r"^###[ \t]+(M\d+)\b", parse_check_missed(text), re.M)
+
+
+def decision_rows(text):
+    """Match a candidate only in the first column, never a mention in another reason."""
+    rows = {}
+    for line in text.splitlines():
+        cells = [x.strip().replace("**", "") for x in line.strip().strip("|").split("|")]
+        match = re.match(r"(M\d+)\b", cells[0])
+        if match and len(cells) >= 3 and cells[2] and re.search("采纳|并入|合并", cells[1]):
+            rows[match[1]] = line
+    return rows
+
+
+def final_gaps(oid, r, results, exps):
+    body = r["final_md"].strip()
+    if not body or body == r["now"].strip() or body in ("待补", "TODO", "……"):
+        return ["%s 缺独立的「最终完整表述」，不能只交摘要。" % oid]
+    gaps = []
+    related = [results[e] for e in (r["exps"] or exps) if e in results]
+    if any(x["core_md"] for x in related):
+        for part in ("核心事实", "为什么反常", "解释与边界", "对课题意味着什么"):
+            if part not in body:
+                gaps.append("%s 终稿缺「%s」。" % (oid, part))
+        if not r["exps"]:
+            gaps.append("%s 缺「涉及」的实验编号。" % oid)
+        if any("|" in x["core_md"] for x in related) and not re.search(
+                r"^\|[^\n]+\|\s*\n\|[ :|-]+\|\s*\n\|[^\n]+\|", body, re.M):
+            gaps.append("%s 缺关键对比表及数据行。" % oid)
+    if any(x["figures"] for x in related) and not r["figures"] and "无对应图" not in r["text"]:
+        gaps.append("%s 缺「关键证据图」，若确实无对应图请说明原因。" % oid)
+    if any(not f["caption"] for f in r["figures"]):
+        gaps.append("%s 关键证据图需写看图重点。" % oid)
+    return gaps
+
+
+def observation_states(d, reply_text=None):
+    """Independent queues. Promotions have candidate evidence, not a second check round."""
     obs = parse_observations(read_text(d / "observations.md"))
-    checks = parse_check(read_text(d / "check.md"))
-    replies = parse_reply(read_text(d / "reply.md"))
+    review = read_text(d / "check.md")
+    checks = parse_check(review)
+    replies = parse_reply(read_text(d / "reply.md") if reply_text is None else reply_text)
+    results = parse_results(read_text(d / "results.md"))
     states = {}
     for item in obs["items"]:
         oid = item["id"]
@@ -779,11 +874,30 @@ def observation_states(d):
             states[oid] = {"code": "check", "gaps": gaps}
         else:
             gaps = lint_reply(single, checks, replies)
+            if not gaps:
+                gaps = final_gaps(oid, replies["items"][oid], results, item["exps"])
             states[oid] = {"code": "reply" if gaps else "curate", "gaps": gaps}
+    original = {o["id"] for o in obs["items"]}
+    for oid, r in replies["items"].items():
+        if oid in original or "回收站" in r["title"]:
+            continue
+        gaps = final_gaps(oid, r, results, [])
+        if not (r["kind"] and r["reply"] and r["now"] and r["exps"]):
+            gaps.append("%s 升格发现需写判断、回应、现在的说法和涉及实验。" % oid)
+        states[oid] = {"code": "reply" if gaps else "curate", "gaps": gaps}
+    decided = decision_rows(replies["missed"])
+    for mid in candidate_ids(review):
+        if mid not in decided:
+            states[mid] = {"code": "reply", "gaps": ["%s 补漏候选缺取舍和理由。" % mid]}
+        else:
+            decision = decided[mid].strip().strip("|").split("|")[1]
+            targets = re.findall(r"O\d+", decision)
+            if "不采纳" not in decision and (not targets or any(t not in replies["items"] for t in targets)):
+                states[mid] = {"code": "reply", "gaps": ["%s 的取舍需写明实际升格或并入的 O 编号。" % mid]}
     return states
 
 
-def stages(p: P, rid: str) -> List[Dict[str, Any]]:
+def stages(p: P, rid: str, records=None) -> List[Dict[str, Any]]:
     d = p.round_dir(rid)
     rid = d.name
     has = lambda n: (d / n).is_file()
@@ -812,7 +926,7 @@ def stages(p: P, rid: str) -> List[Dict[str, Any]]:
     ok = approved(p, rid)
     results = parse_results(read_text(d / "results.md"))
     from .runs import list_runs
-    latest = {r["exp"]: r for r in list_runs(p, rid) if r.get("exp")}
+    latest = {r["exp"]: r for r in (list_runs(p, rid) if records is None else records) if r.get("exp")}
     running = [e for e in ok if latest.get(e, {}).get("status") == "running"]
     stopped = [e for e in ok if e not in running and results.get(e, {}).get("state", "").startswith("停下问你")]
     questions = [e for e in stopped if not answered(p, rid, e, results[e]["question"])]

@@ -6,7 +6,7 @@ import re
 from typing import Any, Dict, List
 
 from .core import P, LabError, atomic_write, read_json, read_md, read_text, short
-from . import data, lines, rounds
+from . import data, lines, media, rounds
 
 WHO = {"running": "运行中", "gemini": "执笔方", "codex": "Codex", "you": "你", "done": "—"}
 WHERE = {"gemini": "在 agy 里说", "codex": "在 codex 里说"}
@@ -59,7 +59,9 @@ def overview(p: P) -> Dict[str, Any]:
         checks = rounds.parse_check(read_text(d / "check.md"))
         replies = rounds.parse_reply(read_text(d / "reply.md"))["items"] if (d / "reply.md").is_file() else {}
         picked = {r["obs"]: r for r in lines.all_lines(p) if r.get("round") == rid}
-        for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]:
+        originals = {o["id"]: o for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]}
+        for oid in dict.fromkeys([*originals, *replies]):
+            o = originals.get(oid) or dict(replies[oid], id=oid)
             if "回收站" in o["title"]:
                 continue
             if picked.get(o["id"], {}).get("level") == "drop":
@@ -67,8 +69,10 @@ def overview(p: P) -> Dict[str, Any]:
             if states.get(o["id"], {}).get("code") == "check":
                 checks.pop(o["id"], None)
             rep = replies.get(o["id"], {})
-            recent_obs.append({"round": rid, "id": o["id"], "title": o["title"], "sure": rep.get("sure") or o["sure"],
-                               "check": checks.get(o["id"], {}).get("mark", "?" if checks else "未核对"),
+            recent_obs.append({"round": rid, "id": o["id"], "title": rep.get("title") or o["title"],
+                               "sure": rep.get("sure") or o["sure"],
+                               "check": ("补漏升格" if oid not in originals else
+                                         checks.get(oid, {}).get("mark", "?" if checks else "未核对")),
                                "reply": rep.get("kind", ""), "picked": picked.get(o["id"], {}).get("level", "")})
     gem = [c for c in _recent_calls(p) if c.get("cli") == "gemini" and c.get("by") != "doctor"]
     last_ok = max([i for i, c in enumerate(gem) if c.get("status") == "ok"] + [-1])
@@ -78,7 +82,7 @@ def overview(p: P) -> Dict[str, Any]:
     usage = [{k: c.get(k) for k in ("at", "cli", "model", "job", "round", "sec", "status")}
              for c in reversed(_recent_calls(p)[-8:])]
     return {"brief": brief(p), "rounds": rows[::-1], "turn": turn, "usage": usage, "waiting": waiting[::-1],
-            "recent": recent_obs[:8], "lines": lines.visible(p)[::-1][:20], "gemini_problems": failed,
+            "recent": recent_obs[:8], "lines": lines.visible(p)[::-1], "gemini_problems": failed,
             "datasets": [{k: v for k, v in n.items() if k != "body"} for n in data.notes(p)],
             "trash": _trash(p)}
 
@@ -102,11 +106,13 @@ def _trash(p: P) -> List[Dict[str, Any]]:
     return out
 
 
-def round_detail(p: P, rid: str) -> Dict[str, Any]:
+def round_detail(p: P, rid: str, scan: bool = True) -> Dict[str, Any]:
     rid = rounds.norm_round(rid)
     d = p.round_dir(rid, include_trash=True)
     txt = lambda n: read_text(d / n)  # noqa: E731
     out: Dict[str, Any] = {"id": rid, "trashed": d.parent == p.trash}
+    out["charts"] = media.charts(p, d)
+    out["artifacts"] = media.diagnostics(p, rid) if scan else {}
     out["ask"] = read_md(d / "ask.md")[1]
     out["directions"] = txt("directions.md")
     out["choice"] = read_json(d / "choice.json")
@@ -131,6 +137,7 @@ def round_detail(p: P, rid: str) -> Dict[str, Any]:
         out["obs_note"] = obs["note"]
         out["obs_meta"] = obs["meta"]
     out["check"] = rounds.parse_check(txt("check.md"))
+    out["check_missed"] = rounds.parse_check_missed(txt("check.md"))
     out["reply"] = rounds.parse_reply(txt("reply.md")) if (d / "reply.md").is_file() else None
     out["answers"] = rounds.load_answers(p, rid)
     out["recall"] = rounds.recall_report(p, rid, out["search"]) if out["search"] else None
@@ -146,10 +153,10 @@ def round_detail(p: P, rid: str) -> Dict[str, Any]:
     from .runs import list_runs
     out["runs"] = list_runs(p, rid)
     if not out["trashed"]:
-        out["actions"] = rounds.stages(p, rid)
+        out["actions"] = rounds.stages(p, rid, records=out["runs"])
         out["stage"] = out["actions"][0]
         out["states"] = rounds.observation_states(d)
-        out["reminders"] = rounds.reminders(p, rid)
+        out["reminders"] = rounds.reminders(p, rid, records=out["runs"])
     return out
 
 

@@ -416,6 +416,17 @@ def search_target(p: P, key: str) -> Tuple[str, Path, Path]:
     return rid, d / "search_brief.md", d / "search.md"
 
 
+def _replace_tail(body, heading, content):
+    """Keep non-O sections when merging individual checks and final replies."""
+    if not content:
+        return body
+    block = re.compile(r"^##[ \t]+%s[^\n]*\n.*?(?=^##[ \t]|\Z)" % heading, re.M | re.S)
+    replacement = "## %s\n\n%s\n\n" % (heading, content.strip())
+    if block.search(body):
+        return block.sub(lambda _: replacement, body, count=1)
+    return body.rstrip() + "\n\n" + replacement
+
+
 def _merge_sections(old, answer, ids):
     """Replace only requested O sections, leaving earlier work and its wording intact."""
     meta, body = split_front(old)
@@ -429,6 +440,23 @@ def _merge_sections(old, answer, ids):
             body = block.sub(lambda _: text, body)
         else:
             body = body.rstrip() + "\n\n" + text
+    missed = rounds.parse_check_missed(answer)
+    if missed:
+        prior = rounds.parse_check_missed(old)
+        if rounds.candidate_ids(old):
+            # Later batches must not erase previously reviewed candidates.
+            blocks = re.split(r"(?=^###[ \t]+M\d+\b)", missed, flags=re.M)
+            extra = [b for b in blocks if b.startswith("### ") and b.strip() not in prior]
+            missed = "\n\n".join([prior, *extra])
+        body = _replace_tail(body, "可能漏掉的线索", missed)
+    reply = rounds.parse_reply(answer)
+    if reply["missed"]:
+        rows = rounds.decision_rows(rounds.parse_reply(old)["missed"])
+        rows.update(rounds.decision_rows(reply["missed"]))
+        if rows:
+            decisions = "| 候选 | 取舍 | 理由 |\n|---|---|---|\n" + "\n".join(rows.values())
+            body = _replace_tail(body, "对 Codex 补充候选的取舍", decisions)
+    body = _replace_tail(body, "给研究员的话", reply["note"])
     return join_front(meta, body)
 
 
@@ -485,9 +513,14 @@ def ask_codex(p: P, job: str, rid: Optional[str] = None, question: str = "", by:
         prompt += ("你是 Codex，负责核对。按技能 %s/lab-check/SKILL.md 核对 %s 里的指定观察："
                   "只查数字有没有读错、是不是 bug、说法有没有超出证据。只标注，不删除，不评价值不值得。"
                   "标 ? 的地方必须写清为什么查不了、要什么才能查。"
+                  "同时在核对原始输出时顺手扫一眼有没有执笔方漏掉的显著数据反常，若有则在文末「## 可能漏掉的线索」列 1–3 条客观候选（没有就写「无明显遗漏」），交由执笔方判断取舍。"
                   "原始输出在 runs/%s/ 下（看 meta.json、log.txt 和结果文件，不要只看 results.md）。"
                   "你的**最终回答就是 check.md 的完整内容**，不要写任何文件。"
                   % (SKILLS, rel(d / "observations.md"), rid))
+        used = rounds.candidate_ids(read_text(target))
+        if used:
+            prompt += "已用候选编号 %s。只写新增候选，从 M%d 起，不重复旧编号。" % (
+                "、".join(used), max(int(m[1:]) for m in used) + 1)
     elif job == "ask":
         if not question.strip():
             raise LabError("写上要问 Codex 的问题。")
@@ -582,9 +615,9 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
             raise LabError("没有已核对且待回应的观察，未调用 Gemini。")
         target = d / "reply.md"
         skill = _skill("lab-results", p)
-        ctx += [d / "observations.md"]
-        checks = rounds.parse_check(read_text(d / "check.md"))
-        material = "\n".join("## %s\n%s" % (oid, checks[oid]["text"]) for oid in pending)
+        original = read_text(target)
+        ctx += [d / "observations.md", d / "results.md", d / "check.md", target]
+        material = "逐项处理 M 候选，用新 O 编号升格。保留已定稿编号，说明图表出处，不假装已亲眼看过未附的图。"
         task = "回应 %s 的 %s，按技能写 reply.md。核对意见只是参考，保留独立判断。" % (rid, "、".join(pending))
     elif job == "explain":
         target = d / "explain.md"
@@ -621,6 +654,7 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
     if res["status"] == "ok" and job == "observe":
         incoming = rounds.parse_observations(res["answer"])
         seen_ids = {o["id"] for o in old["items"]}
+        seen_ids.update(rounds.parse_reply(read_text(d / "reply.md"))["items"])
         new_ids = [o["id"] for o in incoming["items"]]
         if ((not new_ids and not incoming["nothing"]) or seen_ids.intersection(new_ids)
                 or len(set(new_ids)) != len(new_ids) or any(not o["text"].strip() for o in incoming["items"])):
@@ -629,12 +663,22 @@ def ask_gemini(p: P, job: str, rid: Optional[str] = None, question: str = "", ex
             res["answer"] = old["body"].rstrip() + "\n\n" + re.sub(r"^# [^\n]*\n", "", incoming["body"].lstrip())
     if res["status"] == "ok" and job == "reply":
         parsed = rounds.parse_reply(res["answer"])
-        valid = [o["id"] for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]
-                 if o["id"] in pending and not rounds.lint_reply({"items": [o]}, checks, parsed)]
-        if valid and (target.is_file() or len(valid) != len(pending) or set(parsed["items"]) != set(pending)):
-            res["answer"] = _merge_sections(read_text(target) or "# 回应核对", res["answer"], valid)
-        if len(valid) != len(pending):
-            res.update(status="incomplete", error="还有观察缺少有效回应，已保留完整条目。")
+        old_ids = set(rounds.parse_reply(original)["items"])
+        old_ids.update(o["id"] for o in rounds.parse_observations(read_text(d / "observations.md"))["items"])
+        promoted = [oid for oid in parsed["items"] if oid not in old_ids]
+        states = rounds.observation_states(d, res["answer"])
+        valid = [oid for oid in parsed["items"] if (oid in pending or oid in promoted)
+                 and states.get(oid, {}).get("code") == "curate"]
+        if read_text(target) != original or set(promoted) - set(valid):
+            valid = []
+            reason = "等待期间终稿已更新" if read_text(target) != original else "升格发现缺完整终稿或涉及实验"
+            res.update(status="incomplete", error=reason + "，未覆盖。原文在调用目录。")
+        else:
+            res["answer"] = _merge_sections(original or "# 回应核对", res["answer"], valid)
+            remaining = rounds.observation_states(d, res["answer"])
+            gaps = [gap for oid in pending + promoted for gap in remaining.get(oid, {}).get("gaps", [])]
+            if gaps:
+                res.update(status="incomplete", error="还有条目缺完整终稿或候选取舍。" + "；".join(gaps))
     row.update(status=res["status"], error=res.get("error", ""))
     if target is not None and (res["status"] == "ok" or (job == "reply" and res["status"] == "incomplete" and valid)):
         if mode == "a":

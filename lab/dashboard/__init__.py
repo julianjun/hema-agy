@@ -10,26 +10,29 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 import secrets
+import socket
 import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse, urlsplit
 
-from ..core import P, LabError, now, read_text, running_under_agent, write_json
-from .. import board, data, lines, rounds
+from ..core import P, LabError, now, running_under_agent, write_json
+from .. import board, data, lines, media, rounds, system
 
 STATIC = Path(__file__).resolve().parent / "static"
 LOOPBACK = ("127.0.0.1", "localhost", "::1", "[::1]")
 
 
 class App:
-    def __init__(self, p: P, readonly: bool):
+    def __init__(self, p: P, readonly: bool, readonly_reason: str = ""):
         self.p = p
         self.readonly = readonly
+        self.readonly_reason = readonly_reason
         self.token = secrets.token_urlsafe(24)
         self.lock = threading.Lock()
 
@@ -37,20 +40,27 @@ class App:
     def get(self, path: str) -> Tuple[int, Any]:
         p = self.p
         parts = [unquote(x) for x in path.strip("/").split("/")]
-        if parts[:2] == ["api", "overview"]:
+        if parts == ["api", "system"]:
+            return 200, system.system_status(p)
+        if parts == ["api", "overview"]:
             o = board.overview(p)
+            o["dashboard_version"] = 2
             o["readonly"] = self.readonly
+            o["readonly_reason"] = self.readonly_reason
             return 200, o
         if parts[:2] == ["api", "round"] and len(parts) == 3:
             return 200, board.round_detail(p, parts[2])
+        if parts[:2] == ["api", "diagnostics"] and len(parts) == 3:
+            directory = p.round_dir(parts[2], include_trash=True)
+            return 200, media.diagnostics(p, directory.name)
         if parts[:2] == ["api", "dataset"] and len(parts) == 3:
             for n in data.notes(p):
                 if n["slug"] == parts[2]:
                     return 200, n
             return 404, {"error": "没有这个数据集"}
-        if parts[:2] == ["api", "lines"]:
+        if parts == ["api", "lines"]:
             return 200, {"lines": [r for r in lines.all_lines(p) if r.get("level") in ("star", "keep")]}
-        if parts[:2] == ["api", "capacity"]:
+        if parts == ["api", "capacity"]:
             from ..sync import capacity
             return 200, capacity(p)
         return 404, {"error": "not found"}
@@ -58,6 +68,8 @@ class App:
     # ── writes (researcher only) ──
     def post(self, path: str, body: Dict[str, Any]) -> Tuple[int, Any]:
         p = self.p
+        if path == "/api/auth":
+            return 200, {"ok": True}
         with self.lock:
             if path == "/api/approve":
                 decisions = {k: (v[0], v[1] if len(v) > 1 else "") for k, v in (body.get("decisions") or {}).items()}
@@ -82,6 +94,9 @@ class App:
                 rounds.restore_round(p, body["round"])
                 return 200, {"ok": True}
             if path == "/api/verdict":
+                slug = body["slug"]
+                if not isinstance(slug, str) or not slug or Path(slug).name != slug or not isinstance(body["ok"], bool):
+                    raise LabError("数据集或判断无效")
                 entry = data.set_verdict(p, body["slug"], body["task"], bool(body["ok"]), body.get("why", ""),
                                          via="dashboard")
                 return 200, {"ok": True, "entry": entry}
@@ -94,78 +109,154 @@ class App:
         return 404, {"error": "not found"}
 
 
+def _is_loopback_host(raw_host: str) -> bool:
+    try:
+        if not raw_host or re.search(r"[\s/@?#\\]", raw_host) or raw_host.endswith(":"):
+            return False
+        parsed = urlparse("http://" + raw_host)
+        return (parsed.hostname in ("127.0.0.1", "localhost", "::1")
+                and parsed.port != 0 and not parsed.path
+                and (not raw_host.startswith("[") or bool(re.fullmatch(r"\[::1\](?::[0-9]+)?", raw_host))))
+    except ValueError:
+        return False
+
+
+def _local_origin(value: str) -> bool:
+    scheme, _, authority = value.partition("://")
+    return scheme in ("http", "https") and _is_loopback_host(authority)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+
+class IPv6Server(Server):
+    address_family = socket.AF_INET6
+
+
 def make_handler(app: App):
     class H(BaseHTTPRequestHandler):
         server_version = "lab-dashboard"
+        timeout = 15
 
-        def log_message(self, fmt, *args):  # quiet
-            pass
+        def log_message(self, fmt, *args):
+            pass  # Request URLs can contain the token.
 
-        def _send(self, code: int, payload: Any, ctype: str = "application/json; charset=utf-8") -> None:
-            raw = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        def _send(self, code: int, payload: Any, ctype: str = "application/json; charset=utf-8",
+                  pages: Optional[int] = None) -> None:
+            raw = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode()
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            if pages is not None:
+                self.send_header("X-Page-Count", str(pages))
+            if ctype.startswith("image/svg"):
+                self.send_header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+            if ctype.startswith("text/html"):
+                self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                 "img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(raw)
 
-        def do_GET(self):  # noqa: N802
-            url = urlparse(self.path)
+        def _get(self):
+            url = urlsplit(self.path)
             path = url.path
-            try:
-                if path in ("/", "/index.html"):
-                    html = read_text(STATIC / "index.html")  # never contains the token
-                    return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
-                if path.startswith("/static/"):
-                    f = (STATIC / path[len("/static/"):]).resolve()
-                    if STATIC not in f.parents or not f.is_file():
-                        return self._send(404, {"error": "not found"})
-                    ctype = mimetypes.guess_type(str(f))[0] or "application/octet-stream"
-                    if ctype.startswith("text/") or ctype.endswith("javascript"):
-                        ctype += "; charset=utf-8"
-                    return self._send(200, f.read_bytes(), ctype)
-                if path.startswith("/api/sample/"):
-                    _, _, _, slug, name = path.split("/", 4)
-                    f = data.sample_path(app.p, unquote(slug), unquote(name))
-                    return self._send(200, f.read_bytes(), mimetypes.guess_type(str(f))[0] or "image/png")
+            if path in ("/", "/index.html"):
+                return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if path.startswith("/static/"):
+                file = (STATIC / path[len("/static/"):]).resolve()
+                if STATIC not in file.parents or not file.is_file():
+                    raise FileNotFoundError
+                mime = mimetypes.guess_type(str(file))[0] or "application/octet-stream"
+                return self._send(200, file.read_bytes(), mime + "; charset=utf-8")
+
+            parts = [unquote(part) for part in path[1:].split("/")]
+            query = parse_qs(url.query, max_num_fields=32)
+            if parts[:2] == ["api", "round"] and len(parts) == 3 and query.get("reading") == ["1"]:
+                return self._send(200, board.round_detail(app.p, parts[2], scan=False))
+            if parts[:2] == ["api", "run-log"] and len(parts) == 5:
+                tail = int(query.get("tail", ["200"])[0])
+                return self._send(200, media.run_log(app.p, *parts[2:], tail))
+            preview = False
+            if parts[:2] == ["api", "sample"]:
+                if len(parts) != 4 or Path(parts[3]).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+                    raise FileNotFoundError
+                rel = ["runs", "_samples", *parts[2:]]
+            elif parts[:2] == ["api", "artifact"]:
+                rel = parts[2:]
+                preview = query.get("preview") == ["1"]
+            elif parts[:2] == ["api", "round"] and len(parts) == 5 and parts[3] in ("chart", "chart-preview"):
+                if not re.fullmatch(r"R[0-9]+", parts[2]):
+                    raise FileNotFoundError
+                directory = app.p.round_dir(parts[2], include_trash=True)
+                rel = [*directory.relative_to(app.p.root).parts, "charts", parts[4]]
+                preview = parts[3] == "chart-preview"
+            else:
                 code, payload = app.get(path)
                 return self._send(code, payload)
-            except LabError as exc:
-                return self._send(400, {"error": str(exc)})
-            except Exception as exc:  # keep the page alive; show the problem
-                return self._send(500, {"error": "%s: %s" % (type(exc).__name__, exc)})
+            file = media.artifact(app.p, rel)
+            if preview and file.suffix.lower() == ".pdf":
+                page = int(query.get("page", ["0"])[0])
+                raw, count = media.preview(app.p, file, page)
+                return self._send(200, raw, "image/png", count)
+            mime = mimetypes.guess_type(str(file))[0] or "application/octet-stream"
+            return self._send(200, file.read_bytes(), mime)
 
-        def do_POST(self):  # noqa: N802
+        def do_GET(self):
+            try:
+                self._get()
+            except ConnectionError:
+                pass
+            except (OSError, RuntimeError):
+                self._send(404, {"error": "文件不存在或不允许访问"})
+            except (LabError, ValueError) as exc:
+                self._send(400, {"error": str(exc)})
+            except Exception as exc:
+                self._send(500, {"error": "%s: %s" % (type(exc).__name__, exc)})
+
+        def do_POST(self):
             if app.readonly:
                 return self._send(403, {"error": "看板是只读模式"})
-            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
-            origin = self.headers.get("Origin") or ""
-            if host not in LOOPBACK or (origin and urlparse(origin).hostname not in LOOPBACK):
+            hosts = self.headers.get_all("Host", [])
+            origins = self.headers.get_all("Origin", [])
+            if (len(hosts) != 1 or not _is_loopback_host(hosts[0])
+                    or len(origins) > 1 or (origins and not _local_origin(origins[0]))):
                 return self._send(403, {"error": "只接受本机来的请求"})
-            if self.headers.get("X-Lab-Token") != app.token:
-                return self._send(403, {"error": "令牌不对：请刷新看板页面"})
-            if "application/json" not in (self.headers.get("Content-Type") or ""):
+            token = self.headers.get("X-Lab-Token", "")
+            if not token.isascii() or not secrets.compare_digest(token, app.token):
+                return self._send(403, {"error": "口令失效，请粘贴当前终端的口令"})
+            if self.headers.get_content_type() != "application/json":
                 return self._send(415, {"error": "需要 JSON"})
             try:
-                n = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
-                code, payload = app.post(urlparse(self.path).path, body)
+                lengths = self.headers.get_all("Content-Length", [])
+                if len(lengths) != 1 or not re.fullmatch("[0-9]+", lengths[0]) or "Transfer-Encoding" in self.headers:
+                    return self._send(400, {"error": "请求长度无效"})
+                n = int(lengths[0])
+                if n > 2 * 1024 * 1024:
+                    return self._send(413, {"error": "请求超过 2 MiB"})
+                raw = self.rfile.read(n)
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if len(raw) != n or not isinstance(body, dict):
+                    return self._send(400, {"error": "需要完整的 JSON 对象"})
+                code, payload = app.post(urlsplit(self.path).path, body)
                 return self._send(code, payload)
             except LabError as exc:
                 return self._send(400, {"error": str(exc)})
-            except (KeyError, ValueError, TypeError) as exc:
+            except (KeyError, ValueError, TypeError, AttributeError, IndexError, RecursionError) as exc:
                 return self._send(400, {"error": "请求不完整：%s" % exc})
 
     return H
 
 
 def build_server(p: P, host: str, port: int) -> Tuple[ThreadingHTTPServer, App]:
-    # Started by an assistant, or reachable from other machines → look but don't touch.
-    readonly = host not in LOOPBACK or running_under_agent()
-    app = App(p, readonly)
-    httpd = ThreadingHTTPServer((host, port), make_handler(app))
+    agent = running_under_agent()
+    readonly = host not in LOOPBACK or agent
+    app = App(p, readonly, "agent" if agent else ("host" if host not in LOOPBACK else ""))
+    server = IPv6Server if ":" in host else Server
+    httpd = server((host.strip("[]"), port), make_handler(app))
     return httpd, app
 
 
@@ -174,13 +265,16 @@ def serve(p: P, host: str = "127.0.0.1", port: int = 8765, open_browser: bool = 
         httpd, app = build_server(p, host, port)
     except OSError as exc:
         raise LabError("端口 %d 用不了（%s）。换一个：lab dash --port 8766" % (port, exc))
-    url = "http://%s:%d/" % ("127.0.0.1" if host in LOOPBACK else host, httpd.server_address[1])
-    if not app.readonly:
+    address = "[%s]" % host.strip("[]") if ":" in host else host
+    url = "http://%s:%d/" % (address, httpd.server_address[1])
+    if app.readonly:
+        print("只读看板：%s" % url)
+    else:
         url += "?t=" + app.token
-    print("看板：%s%s" % (url, "（只读）" if app.readonly else ""))
-    print("在自己电脑上：ssh -L %d:127.0.0.1:%d <服务器>，然后浏览器打开上面这个完整链接。"
-          "链接里的 t=… 是这次的批准口令，别发给别人，也别贴进和 AI 的对话。Ctrl-C 退出。"
-          % (httpd.server_address[1], httpd.server_address[1]))
+        print("完整免输口令链接：%s" % url)
+        print("口令：%s（如通过 IDE 端口转发打开了无口令链接，在看板顶部解锁栏粘贴此口令或完整链接即可操作）" % app.token)
+    port = httpd.server_address[1]
+    print("SSH 转发：ssh -L %d:%s:%d <服务器>。请勿分享链接或口令。Ctrl-C 退出。" % (port, address, port))
     if open_browser:
         webbrowser.open(url)
     try:

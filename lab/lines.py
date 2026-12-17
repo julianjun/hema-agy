@@ -39,19 +39,24 @@ def keep(p: P, rid: str, oid: str, level: str, why: str = "", via: str = "termin
         raise LabError("选 star / keep / drop 之一。")
     d = p.round_dir(rid)
     obs = {o["id"]: o for o in rounds.parse_observations(read_text(d / "observations.md"))["items"]}
-    if oid not in obs:
+    rep_items = rounds.parse_reply(read_text(d / "reply.md"))["items"] if (d / "reply.md").is_file() else {}
+    if oid not in obs and oid not in rep_items:
         raise LabError("%s 里没有 %s。" % (rid, oid))
-    o = obs[oid]
+    o = obs.get(oid)
+    rep = rep_items.get(oid)
     check = rounds.parse_check(read_text(d / "check.md")).get(oid, {})
     rows = all_lines(p)
     rows = [r for r in rows if not (r.get("round") == rid and r.get("obs") == oid)]
     n = max([int(r["id"][1:]) for r in all_lines(p) if re.fullmatch(r"L\d+", str(r.get("id")))] + [0]) + 1
     old = next((r for r in all_lines(p) if r.get("round") == rid and r.get("obs") == oid), None)
+    title = (rep.get("title") if rep and rep.get("title") else None) or (o["title"] if o else oid)
+    seen = (o["fields"].get("看到了什么", "") or next(iter(o["fields"].values()), "")) if o else (rep.get("now") or "")
+    exps = (rep or {}).get("exps") or (o["exps"] if o else [])
     row = {
         "id": old["id"] if old else "L%d" % n,
-        "round": rid, "obs": oid, "exps": o["exps"], "title": o["title"],
-        "seen": o["fields"].get("看到了什么", "") or next(iter(o["fields"].values()), ""),
-        "check": check.get("mark", "?"), "check_note": check.get("numbers", ""),
+        "round": rid, "obs": oid, "exps": exps, "title": title,
+        "seen": seen,
+        "check": check.get("mark", "补漏升格" if not o and rep else "?"), "check_note": check.get("numbers", ""),
         "level": level, "why": why.strip(), "at": now(), "via": via, "trashed": False,
     }
     rows.append(row)

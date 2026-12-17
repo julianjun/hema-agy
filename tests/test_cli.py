@@ -37,6 +37,25 @@ class ParseRunTest(unittest.TestCase):
 
 
 class CliTest(ProjectCase):
+    def test_resources_and_gpu(self):
+        self.assertEqual(run_cli("resources")[0], 0)
+        rounds.new_round(self.p, "试试")
+        self.write("research/rounds/R001/plan.md", PLAN)
+        rounds.decide(self.p, "R001", {"E1": ("approved", "")}, via="test")
+        os.environ["CUDA_VISIBLE_DEVICES"] = "3"
+        cmd = [sys.executable, "-c", "import os; print(os.environ['CUDA_VISIBLE_DEVICES'])"]
+        self.assertEqual(run_cli("run", "R001", "E1", "--gpu", "0,1", "--", *cmd)[0], 0)
+        row = runs.list_runs(self.p)[0]
+        self.assertEqual(row["cuda"], "0,1")
+        self.assertEqual((self.root / row["dir"] / "log.txt").read_text().strip(), "0,1")
+        self.assertIn("[GPU 0,1]", run_cli("runs")[1])
+        self.assertEqual(os.environ["CUDA_VISIBLE_DEVICES"], "3")
+        for gpu, expected in (("", "3"), ("2", "2")):
+            res = runs.start(self.p, "R001", "E1", cmd, name="test"+expected, gpu=gpu, detach=True)
+            res["supervisor"].wait(timeout=10)
+            self.assertEqual((res["dir"] / "log.txt").read_text().strip(), expected)
+            self.assertEqual(json.loads((res["dir"] / "meta.json").read_text())["cuda"], expected)
+
     def test_status_new_show(self):
         code, out, _ = run_cli()
         self.assertEqual(code, 0)

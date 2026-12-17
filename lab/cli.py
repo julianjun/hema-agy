@@ -34,7 +34,8 @@ HELP = """常用（大部分时候你只需要和两个助手说话、看看板�
 
 助手常用：
   lab show R3 [plan|review|results|obs|check]    lab check R3
-  lab run R3 E1 --data 数据集A -- python src/train.py ...   lab runs [R3]
+  lab resources    查看显存、CPU、内存和运行中的实验
+  lab run R3 E1 --gpu 0,1 --data 数据集A -- python src/train.py ...   lab runs [R3]
   lab ask codex review|search|check R3   lab ask codex search I2（idea 查撞车）   lab ask codex "问题"
   lab ask gemini observe|reply|explain R3 [E2]  lab ask gemini "问题"   （助手发起有次数上限）
   lab recall R3 "应该能搜到的题目" …    （Gemini 登记召回清单，Codex 看不到）
@@ -67,7 +68,7 @@ def cmd_show(a) -> int:
     part = (a.part or "").lower()
     names = {"ask": "ask.md", "plan": "plan.md", "review": "review.md", "results": "results.md", "obs": "observations.md",
              "observations": "observations.md", "check": "check.md", "search": "search.md", "explain": "explain.md",
-             "directions": "directions.md"}
+             "directions": "directions.md", "reply": "reply.md"}
     if part == "facts":
         print(rounds.facts(p, d.name))
         return 0
@@ -79,7 +80,7 @@ def cmd_show(a) -> int:
     actions = rounds.stages(p, d.name) if d.parent == p.rounds else [{"label": "在回收站"}]
     print(d.name, " · ".join(a["label"] for a in actions))
     for n in ("ask.md", "directions.md", "plan.md", "review.md", "approval.json", "results.md", "observations.md",
-              "check.md"):
+              "check.md", "reply.md"):
         if (d / n).is_file():
             print("  ✓ %s" % n)
     ap = rounds.decisions(p, d.name)
@@ -142,6 +143,16 @@ def cmd_check(a) -> int:
                 print("  · %s 状态「%s」：写成 完成 / 部分完成 / 没跑 / 停下问你 之一" % (e, res[e]["state"] or "空"))
         for eid, message in rounds.reminders(p, rid).items():
             print("  ! %s %s" % (eid, message))
+    if (d / "check.md").is_file():
+        check_text = read_text(d / "check.md")
+        missed = rounds.parse_check_missed(check_text)
+        if not rounds.candidate_ids(check_text) and "无明显遗漏" not in missed:
+            print("  ✗ 核对缺补漏记录，请列出 M 候选或写明无明显遗漏。")
+            bad = True
+    from .media import evidence_errors
+    for problem in evidence_errors(p, rid):
+        print("  ✗ " + problem)
+        bad = True
     for oid, state in rounds.observation_states(d).items():
         if state["gaps"]:
             print("  · %s %s" % (oid, "；".join(state["gaps"])))
@@ -253,18 +264,18 @@ def cmd_restore(a) -> int:
     return 0
 
 
-RUN_OPTS = ("--data", "--name", "--note")
+RUN_OPTS = ("--data", "--name", "--note", "--gpu")
 
 
 def parse_run(argv: List[str]) -> argparse.Namespace:
-    """`lab run R3 E1 [--data A,B] [--name x] [--note …] [--detach] [--] command …`
+    """`lab run R3 E1 [--data A,B] [--name x] [--note …] [--gpu 0,1] [--detach] [--] command …`
 
     Options are read only before the command; everything after `--` (or after the first token that
     is not one of ours) belongs to the command, so `python train.py --data x` keeps its own flags."""
     if len(argv) < 2:
         raise LabError("用法：lab run R3 E1 --data 数据集A -- python src/train.py …")
     ns = argparse.Namespace(cmd="run", fn=cmd_run, round=argv[0], exp=argv[1], data=None, name=None, note=None,
-                            detach=False)
+                            detach=False, gpu=None)
     rest = argv[2:]
     i = 0
     while i < len(rest):
@@ -295,7 +306,8 @@ def cmd_run(a) -> int:
     from . import runs
     p = _p()
     cmd = list(a.cmd_argv)
-    res = runs.start(p, a.round, a.exp, cmd, name=a.name or "", data=a.data or "", detach=a.detach, note=a.note or "")
+    res = runs.start(p, a.round, a.exp, cmd, name=a.name or "", data=a.data or "", detach=a.detach,
+                     note=a.note or "", gpu=a.gpu or "")
     meta = res["meta"]
     rel = res["dir"].relative_to(p.root)
     if meta.get("data_warning"):
@@ -308,6 +320,12 @@ def cmd_run(a) -> int:
     return int(meta.get("exit_code") or 0)
 
 
+def cmd_resources(a) -> int:
+    from .system import render_resources, system_status
+    print(render_resources(system_status(_p())))
+    return 0
+
+
 def cmd_runs(a) -> int:
     from . import runs
     p = _p()
@@ -315,8 +333,10 @@ def cmd_runs(a) -> int:
     if not rows:
         print("还没有运行记录。")
     for r in rows:
-        print("%s %s %-28s %-8s %s分钟  %s" % (r["round"], r["exp"], r["run"], r.get("status"), r.get("minutes", "-"),
-                                          short(r.get("cmd_text", ""), 60)))
+        binding = "[GPU %s] " % r["cuda"] if r.get("cuda") else ""
+        print("%s %s %-28s %-8s %s分钟  %s%s" % (
+            r["round"], r["exp"], r["run"], r.get("status"), r.get("minutes", "-"),
+            binding, short(r.get("cmd_text", ""), 60)))
     return 0
 
 
@@ -590,6 +610,7 @@ def build() -> argparse.ArgumentParser:
     s = sub.add_parser("restore"); s.add_argument("round"); s.add_argument("-y", "--yes", action="store_true")
     s.set_defaults(fn=cmd_restore)
     s = sub.add_parser("run"); s.set_defaults(fn=cmd_run)  # parsed by parse_run (keeps the command's own flags)
+    s = sub.add_parser("resources"); s.set_defaults(fn=cmd_resources)
     s = sub.add_parser("runs"); s.add_argument("round", nargs="?"); s.set_defaults(fn=cmd_runs)
     s = sub.add_parser("ask"); s.add_argument("--requested", action="store_true"); s.add_argument("who", choices=["codex", "gemini"]); s.add_argument("rest", nargs="+")
     s.set_defaults(fn=cmd_ask)
