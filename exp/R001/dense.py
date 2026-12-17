@@ -31,7 +31,10 @@ def embedding(net,d,ix,n,t=None,method='clean'):
     assert torch.isfinite(z[0]).all()
     return z
 def pull(x,ix):
-    return x[ix].to('cuda',non_blocking=True)
+    if x.device.type == 'cpu':
+        # Gather rows in parallel before the PCIe copy. Keep full 3072-channel maps.
+        return torch.index_select(x,0,torch.as_tensor(ix,dtype=torch.long)).cuda()
+    return x[ix]
 def logits(net,x,n):
     return F.interpolate(net(x.float()),(n,n),mode='bilinear')
 def tune(x,y,tr,va,k,path,epochs=10,params=None):
@@ -39,7 +42,7 @@ def tune(x,y,tr,va,k,path,epochs=10,params=None):
     n=y.shape[-1]
     device=torch.cuda.current_device()
     free=torch.cuda.mem_get_info(device)[0]
-    if x.nbytes+y.nbytes+7*1024**3<free and (os.environ['LAB_EXP']=='E1' or x.nbytes<4*1024**3):
+    if x.nbytes+y.nbytes+8*1024**3<free:
         x=x.cuda()
     y=y.cuda()
     best=-1;curves=[]
@@ -206,7 +209,10 @@ def e1(m,net,n,path):
                 del z
 def worker(spec):
     gpu,ms=spec
+    threads=max(1,min(int(os.environ.get('LAB_DENSE_THREADS', '4')), len(os.sched_getaffinity(0))))
+    torch.set_num_threads(threads)
     torch.cuda.set_device(gpu)
+    print('dense worker',gpu,'CPU threads',torch.get_num_threads())
     for m in ms:
         p=out/m;p.mkdir()
         net=build(m);n=side(m)
