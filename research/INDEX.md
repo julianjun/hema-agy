@@ -6,14 +6,17 @@
 
 ## 现在轮到谁
 
-- R002 · 你：挑线索 O1、O2、O3、O4、O5、O6
+- R003 · 运行中：运行中 E3、E4
+- R003 · 执笔方：有结果还没看 E1、E2
+- R002 · 你：挑线索 O2、O3、O4、O5、O6
 - R001 · 你：挑线索 O1、O2、O3、O4、O5、O6、O7
 
 ## 所有轮次
 
 | 轮次 | 主题 | 状态 |
 |---|---|---|
-| [R002](rounds/R002/) | R002 · 实验方案（终版）：针对 DinoBloom 与 RedDino 短板的 DINOv2… | 挑线索 O1、O2、O3、O4、O5、O6 |
+| [R003](rounds/R003/) | R003 · 实验方案（终版）：新锁定协议下的基础模型全景体检、客观染色探查与五路 DINOv2 … | 运行中 E3、E4 · 有结果还没看 E1、E2 |
+| [R002](rounds/R002/) | R002 · 实验方案（终版）：针对 DinoBloom 与 RedDino 短板的 DINOv2… | 挑线索 O2、O3、O4、O5、O6 |
 | [R001](rounds/R001/) | R001 · 实验方案（终版）：血细胞基础模型的颜色/染色偏移诊断与全课题数据集分工 | 挑线索 O1、O2、O3、O4、O5、O6、O7 |
 
 ## 按研究员回答执行的调整
@@ -29,7 +32,7 @@
 
 ## 数据集
 
-- [PROTOCOL](datasets/PROTOCOL.md)：分类与分割评估协议，使用旧划分前先看跨视野泄漏与标注差异复核。
+- [PROTOCOL](datasets/PROTOCOL.md)：
 - [Acevedo PBC](datasets/acevedo-pbc.md)：外周血单细胞，8 个类别目录 · 17,092 张 · data.mendeley.com
 - [ALL-IDB1 · 多类语义分割版](datasets/all-idb1-seg.md)：多细胞视野和非重叠小块两套 · 106 条 · 语义·多类 · 红细胞、白细胞、血小板
 - [ALLocate 2026 public subset](datasets/allocate-2026-public-subset.md)：去标识公开子集，20 幅视野 · 20 张 · zenodo.org
