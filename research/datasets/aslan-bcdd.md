@@ -2,7 +2,7 @@
 name: Aslan BCDD
 aliases: aslan-bcdd
 path: /public/home/jjhe/dataset/aslan-bcdd
-updated: 2026-12-17 01:00
+updated: 2026-12-18
 ---
 # Aslan BCDD
 
@@ -44,3 +44,5 @@ updated: 2026-12-17 01:00
 本机可查看 20 张预览。来源记录和样图编号保存在服务器。仅用于核对文件与标注，未做临床复标。
 
 本地预览在 `runs/_samples/aslan-bcdd/`，查重与来源清单在 `runs/_dedup/aslan-bcdd/`。
+
+2026-12-18 在看板「实验数据核对」按 aslan-bcdd 查看同一行的发布图和输入缓存。续训图先统一成 224×224，再随机裁剪、翻转、旋转和调色。

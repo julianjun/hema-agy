@@ -376,3 +376,32 @@ dialog .end { margin-top:16px }
   #pens button { font-size:12px; padding:6px 8px }
   .tools { flex-wrap:nowrap }
 }
+
+/* R001 / R002 dataset inventory */
+.atlas-list { display:grid; gap:10px }
+.atlas-row { display:grid; grid-template-columns:104px minmax(185px,1fr) 1.45fr 99px; gap:20px; align-items:center; padding:16px; font-size:13px }
+.atlas-row small,.atlas-panel small { display:block; margin-top:5px }
+.atlas-row .row,.atlas-panel .row { gap:6px; margin:6px 0 }
+.atlas-row .mini { width:100% }
+.atlas-pic img { display:block; width:100%; aspect-ratio:1; object-fit:contain; border-radius:9px; background:var(--surface-subtle) }
+.atlas-panel h2 { margin:10px 0 }
+.atlas-info p,.atlas-panel p { margin:9px 0; font-size:14px; line-height:1.8 }
+.atlas-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0 }
+.atlas-gallery .thumb { padding:4px }
+.atlas-gallery .thumb>div { aspect-ratio:1 }
+.atlas-gallery .thumb small { display:none }
+.atlas-gallery .thumb strong { text-align:center; margin:4px 0 }
+.atlas-stats { margin:14px 0; padding:12px; border-radius:10px; background:var(--surface-subtle); font-size:13px }
+.atlas-stats strong { font-size:16px; color:var(--green) }
+.atlas-stats details,.atlas-example details { margin-top:9px }
+.atlas-stats td { min-width:4em; overflow-wrap:anywhere }
+#atlas-pair { font-size:15px; font-weight:650 }
+@media(max-width:1080px) {
+  .atlas-row { grid-template-columns:90px 1fr; gap:10px }
+  .atlas-row>div:nth-child(n+3) { grid-column:1/-1 }
+  .atlas-row .mini { width:auto }
+  .atlas-panel { padding:13px }
+}
+.atlas-matrix :is(td,th) { padding:7px 6px; min-width:0; white-space:nowrap; text-align:center }
+.atlas-matrix :is(td,th):first-child { position:sticky; left:0; background:var(--surface-subtle) }
+.atlas-matrix a:hover .pill { outline:1px solid currentColor }

@@ -485,7 +485,7 @@ function navigation() {
   $("#topic").textContent = b.title;
   $("#venue").innerHTML = pill(b.venue,"gemini") + (b.days_left == null ? "" : `<span title="${esc(b.deadline + " " + b.deadline_note)}">${pill(b.days_left+" 天","you")}</span>`);
   const nav = [["","总览","home"],["rounds","每一轮","rounds",o.rounds.length],["lines","线索库","star",stars().length],
-    ["data","数据集","data",o.datasets.length],["compute","算力与运行","cpu",active || null],["trash","回收站","trash",o.trash.length || null]];
+    ["data","数据集","data",o.datasets.length],...(atlas?[["atlas","实验数据核对","obs"]]:[]),["compute","算力与运行","cpu",active || null],["trash","回收站","trash",o.trash.length || null]];
   $("nav").innerHTML = join(nav.map(([id, label, glyph, count]) =>
     `<a href="#/${id}" class="${id === (route === "round" ? "rounds" : route) ? "on" : ""}">${icon(glyph)}${label}${count != null ? pill(count,id==="compute"?"running":"") : ""}</a>`));
   if (!system) return;
@@ -798,18 +798,18 @@ function compute(s) {
 }
 const verdicts = d => join(Object.entries(d.verdicts).map(([task,v])=>pill(task+" · "+(v.ok?"适合":"不适合"),v.ok?"ok":"bad")));
 function dataList() {
-  return heading("数据集","本地资料  /  "+overview.datasets.length+" 个数据集")+
+  return heading("数据集","本地资料  /  "+overview.datasets.length+" 个数据集",atlas?'<a class="primary mini" href="#/atlas">两轮实验数据核对 →</a>':"")+
     `<div class="row search"><label>${icon("search")}<input type="search" id="query" placeholder="搜索名称、简称或简介"></label>
-    ${filters({all:"全部",done:"已有判断",pending:"待判断",samples:"有样图"},"data")}</div>
+    ${filters({all:"全部",...(atlas?{used:"两轮用过"}:{}),done:"已有判断",pending:"待判断",samples:"有样图"},"data")}</div>
     <div class="datasets">${join(overview.datasets.map((d,i)=>`<a class="card dataset" data-index="${i}" href="#/data/${enc(d.slug)}">
     <div class="preview-strip">${join(d.samples.slice(0,3).map(s=>`<img loading="lazy" src="${sampleURL(d,s)}" alt="${esc(s)}">`)) || empty("暂无样图")}</div>
-    <h2>${esc(d.name)}</h2><p>${esc(d.one)}</p><div class="row">${verdicts(d) || pill("待判断")}<small>${d.samples.length} 张样图</small></div></a>`))}</div>
+    <h2>${esc(d.name)} ${atlasKeys(d.slug).length?pill("已使用","codex"):""}</h2><p>${esc(d.one)}</p><div class="row">${verdicts(d) || pill("待判断")}<small>${d.samples.length} 张样图</small></div></a>`))}</div>
     <div class="empty" id="no-data" hidden>没有匹配的数据集</div>`;
 }
 function detail(d) {
   const tasks = join(Object.entries(d.verdicts).map(([task,v])=>`<div class="entry">${pill(task+" · "+(v.ok?"适合":"不适合"),v.ok?"ok":"bad")} ${esc(v.why)}
     <button class="mini" data-edit="${esc(task)}">修改</button><small>${esc(v.at)}</small></div>`));
-  return '<a href="#/data">← 全部数据集</a>'+heading(d.name,d.slug)+`<div class="stack"><div class="columns">
+  return '<a href="#/data">← 全部数据集</a>'+heading(d.name,d.slug)+`<div class="stack">${atlasEntry(d.slug)}<div class="columns">
     ${section("研究员判断",tasks + `<div class="stack verdict"><input id="task" placeholder="任务，如分割">
       <div class="row"><label><input type="radio" name="ok" value="1" checked>适合</label><label><input type="radio" name="ok" value="0">不适合</label></div>
       <textarea id="why" placeholder="判断依据"></textarea><button class="primary" data-write="verdict">保存判断</button></div>`)}
@@ -836,8 +836,8 @@ function applyFilter() {
     const q=$("#query").value.toLowerCase().trim();
     $$(".dataset").forEach(el=>{
       const d=overview.datasets[el.dataset.index], done=Object.keys(d.verdicts).length>0;
-      visible(el,[d.name,d.slug,d.one].join(" ").toLowerCase().includes(q) &&
-        ({all:true,done,pending:!done,samples:d.samples.length>0})[value]);
+      visible(el,[d.name,d.slug,d.one,...atlasKeys(d.slug)].join(" ").toLowerCase().includes(q) &&
+        ({all:true,used:atlasKeys(d.slug).length>0,done,pending:!done,samples:d.samples.length>0})[value]);
     });
     $("#no-data").hidden=!!count;
   } else if (tab==="obs") {
@@ -1040,7 +1040,8 @@ async function refresh(preserve=false) {
   try {
     const arg=id ? enc(decodeURIComponent(id)) : "";
     const more = arg && name==="round" ? api("round/"+arg+"?reading=1") : arg && name==="data" ? api("dataset/"+arg) : null;
-    const [o,s,data]=await Promise.all([api("overview"),api("system").catch(()=>null),more]);
+    const [o,s,data,snapshot]=await Promise.all([api("overview"),api("system").catch(()=>null),more,
+      atlas || fetch("/static/atlas.json").then(r=>r.ok?r.json():null).catch(()=>null)]);
     if (rev!==revision) return;
     const outdated = o.dashboard_version !== 2;
     $("#restart").hidden = !outdated;
@@ -1054,6 +1055,8 @@ async function refresh(preserve=false) {
         data.outdated = true;
       }
     }
+    atlas=snapshot && ["R001","R002"].every(id=>o.rounds.some(r=>r.id===id)) &&
+      Object.values(snapshot.sets).every(v=>o.datasets.some(d=>d.slug===v.slug)) ? snapshot : null;
     overview=o; system=s; route=name; tab=null;
     dataset=name==="data"?data:null;
     round=name==="round"?data:null;
@@ -1068,7 +1071,7 @@ async function refresh(preserve=false) {
       }
     }
     main.innerHTML=round ? workspace(round,params) : route==="data" ? dataset?detail(dataset):dataList() :
-      route==="compute" ? compute(s) : route ? otherViews() : home();
+      route==="atlas" ? atlasView(params) : route==="compute" ? compute(s) : route ? otherViews() : home();
     if (audit) $('[data-view="audit"]')?.click();
     if (filter) $$("[data-filter]").find(b=>b.dataset.id===filter)?.click();
     savebar();

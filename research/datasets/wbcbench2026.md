@@ -2,7 +2,7 @@
 name: WBCBench 2026
 aliases: wbcbench2026, WBCBench
 path: /public/home/jjhe/dataset/wbcbench2026
-updated: 2026-12-17 01:00
+updated: 2026-12-18
 ---
 # WBCBench 2026
 
@@ -37,8 +37,11 @@ updated: 2026-12-17 01:00
 | 版本 | 路径 | 做了什么 | 当时为了什么（哪一轮） | 换用途时要注意 |
 |---|---|---|---|---|
 | 下载原包 | `wbcbench2026/` | pristine、degraded 原始 Parquet 与 metadata | 只读建档，未训练或改划分 | 原作者自带的退化分支仅作配对版本，禁止向他人展示本地图库。 |
+| Bench 核对清单 | `runs/R001/E4/20261217-140002-parquet/Bench.json` | 训练 24,897、验证 5,350、测试 16,467（张）。发布图整张 → 双三次缩放到 224²，未再裁框。 | R001 E4 / R002 E4 · 库内全量和少样本、R001 E4 / R002 E4 · 跨域零样本 | 仅 phase2 干净图，eval 作验证。未用退化图和第一阶段。样图仅限获授权者本人本机查看，禁止共享。 |
 
 ## 样图
 本机可查看 24 张预览。来源记录和样图编号保存在服务器。仅用于核对文件与标注，未做临床复标。
 
 本地预览在 `runs/_samples/wbcbench2026/`，查重与来源清单在 `runs/_dedup/wbcbench2026/`。
+
+2026-12-18 在看板「实验数据核对」按 Bench 查看同一行的发布图和输入缓存。

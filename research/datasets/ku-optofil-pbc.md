@@ -2,7 +2,7 @@
 name: KU-Optofil PBC
 aliases: ku-optofil-pbc, ku_optofil_pbc
 path: /public/home/jjhe/dataset/ku_optofil_pbc
-updated: 2026-12-17 01:00
+updated: 2026-12-18
 ---
 # KU-Optofil PBC
 
@@ -37,8 +37,11 @@ updated: 2026-12-17 01:00
 | 版本 | 路径 | 做了什么 | 当时为了什么（哪一轮） | 换用途时要注意 |
 |---|---|---|---|---|
 | 下载原包 | `ku_optofil_pbc/raw/` | dataset.zip 与 metadata_with_patient_level_splits.csv | 只读建档，未训练或改划分 | 按母图追溯，原包与后制版本不重复计数。 |
+| KU 核对清单 | `runs/R001/E2/20261217-124533-rgb/KU.json` | 训练 23,057、验证 2,662、测试 5,765（张）。发布图整张 → 双三次缩放到 224²，未再裁框。 | R001 E1 · 五类互测与重染、R001 E3 · 来源识别与颜色范围、R002 E4 · 五类互测、来源与特征统计、R001 E2 · 同图变色、R001 E3 · 色相与灰度、R002 E4 · 色相与变色、R002 E4 · 开发验证、R001 E4 / R002 E4 · 库内全量和少样本、R001 E4 / R002 E4 · 跨域零样本 | 按 276 名患者的划分表，未补 4 个未匹配图名。分开看 13 类全量与共同五类。 |
 
 ## 样图
 本机可查看 20 张预览。来源记录和样图编号保存在服务器。仅用于核对文件与标注，未做临床复标。
 
 本地预览在 `runs/_samples/ku-optofil-pbc/`，查重与来源清单在 `runs/_dedup/ku-optofil-pbc/`。
+
+2026-12-18 在看板「实验数据核对」按 KU 查看同一行的发布图和输入缓存。
