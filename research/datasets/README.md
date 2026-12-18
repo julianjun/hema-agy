@@ -2,6 +2,21 @@
 
 2026-12-17 按原始下载版本整理了 **48 个来源**。在看板「数据集」点开名称可看资料和样图，并由研究员记录适用性判断。文字公开，医学样图和逐条清单仅限本机。判断单独保存在 `_verdicts.json`。
 
+## 2026-12-18 新增发布版本
+
+[给研究员和 Gemini 的完整手册](_Hematology_reference.md) · [配套 JSON](_Hematology_reference.json)。共 56 个来源或版本。原有 48 项的历史统计继续保留在下文。新包不在前两轮实验内。看板「数据集」可查取景、原码、核与胞质关系、作者用法，筛选语义、实例、对象轮廓或红细胞与血小板像素。筛选只是按原始层查找，人工判断另存。
+
+| 新增版本 | 实物与注意事项 |
+|---|---|
+| [Elsafty](elsafty-rbc.md) | 25 片，1,003,813 对局部裁窗与二值层。重叠团不能分出每个实例。 |
+| [erythrocytesIDB](erythrocytesidb.md) | 1、2、3 三部分。IDB2 总掩膜和形态层分开，宽高各为原图四分之一。 |
+| [ALL-IDB1 分割](all-idb1-seg.md) | 106 幅大图及 128² 小块。原分层附件及红、绿、蓝三色语义图，蓝色用 101 张血小板层核实。 |
+| [AneRBC](anerbc.md) | 1,000 幅视野及 12,000 个图块。黑色是前景，CBC 重复和母图重复分别审计。 |
+| [MD-2019](md-2019.md) | 暗染目标混合前景，加带类中心点。 |
+| [MP-IDB](mp-idb-yolo.md) | 疟原虫相关对象多边形，不是全体宿主细胞。 |
+| [B-ALL](ball-seg.md) | HSV 阈值去背景，流式判型并不意味着专家勾边。 |
+| [MM-MCD](mm-mcd.md) | 两包 2,840 张，包含 BM-Cells49 全部 2,466 种像素。 |
+
 ## R001 与 R002 的实际用法
 
 两轮涉及 23 个库，按用途、倍率和设备拆成 33 个输入版本。看板「实验数据核对」可按实验号或库名查，也能分别看源训练图与目标测试图。旧版「数据集」仍展示全部来源。图只留在本机 `runs/_samples/<库名>/atlas/`，记录行号从 0 开始。
@@ -27,7 +42,7 @@
 | [BM49](bm-cells49.md) | 1,956 / 510 | 2736×1824 | 9.38%（2.81–24.72%） | 239 | 475 | 1 |
 | [BBBC](bbbc041seg.md) | 930 / 398 | 1600×1200 | 28.77%（16.75–44.55%） | 395 | 398 | 0 |
 
-## 如何读这些数字
+## 如何读原有 48 项的数字
 
 - 入口为服务器 `/public/home/jjhe/dataset`。读取原始 ZIP、RAR、官方文件清单、分片或下载时附带的标注。未使用本地二次制备的裁剪库、预训练合集、特征、伪标签及旧实验划分。共享目录中的下载索引只用于追溯来源。
 - 每张卡片写明本次纳入的分支。发布者分发的重打包、缩放、裁剪及标注扩展保留版本说明。原图、掩膜、同一细胞不同焦面和标注引用分别计量。**不可把各行相加当作独立细胞数、患者数或可训练规模。**
@@ -61,7 +76,7 @@
 
 [ALLocate 2026 public subset](allocate-2026-public-subset.md)、[BBBC041Seg](bbbc041seg.md)、[Bio-Net](bio-net.md)、[BMCD-FGCD](bmcd-fgcd.md)、[cAItomorph](caitomorph.md)、[CytoData](cytodata.md)、[CytologIA](cytologia.md)、[Haemorasis](haemorasis.md)、[HemBLIP annotation CSV](hemblip-annotation-csv.md)、[HRLS](hrls.md)、[KU-Optofil PBC](ku-optofil-pbc.md)、[LeukemiaAttri](leukemiaattri.md)、[LISC](lisc.md)、[LZF5411 WBC Detection](lzf5411-wbc-detection.md)、[MDS-BM](mds-bm.md)、[Multi-focus WBC](multi-focus-wbc.md)、[NuClick-WBC](nuclick-wbc.md)、[Raabin Leukemia](raabin-leukemia.md)、[Raabin-WBC](raabin-wbc.md)、[RV-PBS](rv-pbs.md)、[SSLSeg](sslseg.md)、[WBC Segmentation](wbc-segmentation.md)、[WBCAtt Plus](wbcatt-plus.md)。
 
-## 来源总览
+## 原有 48 项来源总览
 
 | 数据集 | 本次清点 | 任务线索 | 版本 | 本机样图 |
 |---|---:|---|---|---:|
@@ -114,7 +129,7 @@
 | [WBCAtt Plus](wbcatt-plus.md) | 10,298 张 | 细胞属性、像素分割 | 上游已加工 | 22 |
 | [WBCBench 2026](wbcbench2026.md) | 101,716 张 | 分类、退化配对 | 下载原包 | 24 |
 
-## 跨库像素重合
+## 原有 48 项跨库像素重合
 
 数值是两份清单中共有的不同像素内容数。包含标注扩展连接到的母图。图像改过尺寸、压缩、染色或裁剪后可能无法匹配。表中没有列出某一对，不表示来源独立。
 

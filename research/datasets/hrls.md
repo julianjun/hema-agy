@@ -14,7 +14,7 @@ updated: 2026-12-18
 **正常与病理形态分类**。按母图追溯，原包与后制版本不重复计数。
 
 ## 基本情况
-- [来源页面](https://figshare.com/articles/dataset/22680517) · 具体数据许可待核。公开链接不代表可以再分发或用于训练。
+- [来源页面](https://figshare.com/articles/dataset/22680517) · 2026-12-18 补核，Figshare 发布记录标 CC0。
 - 核查范围为 16,027 张。尺寸为 1200 × 1200 像素（宽 × 高）。
 - 按原始标签计数，Neutrophile Segment 3,201、Lymphocyte 3,046、Lymphoblast 2,557、Myeloblast 2,534、Monocyte 2,040、Basophile 1,023、Eosinophile 1,017、Normoblast 510、Neutrophile Band 99。
 - 当前输入未连接到明确的训练或测试名单，未自行划分。

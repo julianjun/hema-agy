@@ -797,13 +797,32 @@ function compute(s) {
       ${section("最近结束",runTable(s.recent_runs))}</div>`;
 }
 const verdicts = d => join(Object.entries(d.verdicts).map(([task,v])=>pill(task+" · "+(v.ok?"适合":"不适合"),v.ok?"ok":"bad")));
+let dictionary = null;
+function referencePanel(slug) {
+  const v = dictionary?.[slug];
+  if (!v) return "";
+  const seg = v.segmentation;
+  const labels = v.classes.map(r=>`<tr><td>${esc(r.code)} ${esc(r.alias)}</td><td>${esc(r.meaning)}</td><td>${esc(r.n ?? "—")}</td></tr>`);
+  const attrs = Object.entries(v.attributes).map(([key,a])=>`<p><b>${esc(a.meaning)} · ${esc(key)}</b>　${esc(Object.entries(a.values).map(([k,n])=>k+" × "+n).join("，"))}</p>`);
+  return section("取景与标注核对",`<p><b>${esc(v.specimen)} · ${esc(v.field)}</b></p>
+    <p>${esc(v.annotations)} ${esc(v.summary)}</p><p>${esc(v.geometry)}</p>
+    ${seg?`<h3>${esc(seg.kind)} · ${esc(seg.targets)}</h3><p>${esc(seg.encoding)} ${esc(seg.relationship)}</p><p>${esc(seg.coverage)} ${esc(seg.evidence)}</p>`:""}
+    <p><b>发布任务</b>　${esc(v.task)}</p>${md(v.usage || "")}
+    <p><b>同源与限制</b>　${esc(v.relations)}${esc(v.guard)}</p>
+    ${labels.length?`<details><summary>类别与计数（${esc(v.label_unit)}）</summary><table><thead><tr><th>原码</th><th>通用释义</th><th>数量</th></tr></thead><tbody>${join(labels)}</tbody></table></details>`:""}
+    ${attrs.length?`<details><summary>属性与原值</summary>${join(attrs)}</details>`:""}
+    <p>${join(v.source.filter(u=>/^https?:\/\//.test(u)).map((u,i)=>`<a target="_blank" rel="noreferrer" href="${esc(u)}">来源 ${i+1}</a>　`))}</p>`);
+}
 function dataList() {
   return heading("数据集","本地资料  /  "+overview.datasets.length+" 个数据集",atlas?'<a class="primary mini" href="#/atlas">两轮实验数据核对 →</a>':"")+
-    `<div class="row search"><label>${icon("search")}<input type="search" id="query" placeholder="搜索名称、简称或简介"></label>
-    ${filters({all:"全部",...(atlas?{used:"两轮用过"}:{}),done:"已有判断",pending:"待判断",samples:"有样图"},"data")}</div>
+    `<div class="row">${dictionary?'<a class="mini" download="Hematology_reference.md" href="/api/hematology.md">下载中文手册</a><a class="mini" download="Hematology_reference.json" href="/api/hematology.json">下载 JSON 字典</a>':""}</div>
+    <div class="row search"><label>${icon("search")}<input type="search" id="query" placeholder="搜索名称、标本、取景或标签"></label>
+    ${filters({all:"全部",...(atlas?{used:"两轮用过"}:{}),...(dictionary?{instance:"实例",semantic:"语义",polygon:"对象轮廓",rbc:"红细胞像素",platelet:"血小板像素"}:{}),done:"已有判断",pending:"待判断",samples:"有样图"},"data")}</div>
     <div class="datasets">${join(overview.datasets.map((d,i)=>`<a class="card dataset" data-index="${i}" href="#/data/${enc(d.slug)}">
     <div class="preview-strip">${join(d.samples.slice(0,3).map(s=>`<img loading="lazy" src="${sampleURL(d,s)}" alt="${esc(s)}">`)) || empty("暂无样图")}</div>
-    <h2>${esc(d.name)} ${atlasKeys(d.slug).length?pill("已使用","codex"):""}</h2><p>${esc(d.one)}</p><div class="row">${verdicts(d) || pill("待判断")}<small>${d.samples.length} 张样图</small></div></a>`))}</div>
+    <h2>${esc(d.name)} ${atlasKeys(d.slug).length?pill("已使用","codex"):""}</h2>
+    ${dictionary?.[d.slug]?.segmentation?pill(dictionary[d.slug].segmentation.kind):""}
+    <p>${esc(d.one)}</p><div class="row">${verdicts(d) || pill("待判断")}<small>${d.samples.length} 张样图</small></div></a>`))}</div>
     <div class="empty" id="no-data" hidden>没有匹配的数据集</div>`;
 }
 function detail(d) {
@@ -814,7 +833,7 @@ function detail(d) {
       <div class="row"><label><input type="radio" name="ok" value="1" checked>适合</label><label><input type="radio" name="ok" value="0">不适合</label></div>
       <textarea id="why" placeholder="判断依据"></textarea><button class="primary" data-write="verdict">保存判断</button></div>`)}
     ${section("带标注样图 "+pill(d.samples.length),`<div class="gallery samples">${join(d.samples.map(s=>thumbnail(sampleURL(d,s),s))) || empty("还没有本地样图")}</div>`)}
-    </div>${section("数据集笔记",md(d.body))}</div>`;
+    </div>${referencePanel(d.slug)}${section("数据集笔记",md(d.body))}</div>`;
 }
 function otherViews() {
   const o = overview;
@@ -836,8 +855,10 @@ function applyFilter() {
     const q=$("#query").value.toLowerCase().trim();
     $$(".dataset").forEach(el=>{
       const d=overview.datasets[el.dataset.index], done=Object.keys(d.verdicts).length>0;
-      visible(el,[d.name,d.slug,d.one,...atlasKeys(d.slug)].join(" ").toLowerCase().includes(q) &&
-        ({all:true,used:atlasKeys(d.slug).length>0,done,pending:!done,samples:d.samples.length>0})[value]);
+      const v=dictionary?.[d.slug], tags=v?.pixel_filters || [];
+      visible(el,[d.name,d.slug,d.one,...atlasKeys(d.slug),v?.specimen,v?.field,v?.task,v?.segmentation?.targets,
+        v?.classes.map(r=>[r.code,r.alias,r.meaning].join(" ")).join(" ")].join(" ").toLowerCase().includes(q) &&
+        (tags.includes(value) || ({all:true,used:atlasKeys(d.slug).length>0,done,pending:!done,samples:d.samples.length>0})[value]));
     });
     $("#no-data").hidden=!!count;
   } else if (tab==="obs") {
@@ -1040,7 +1061,8 @@ async function refresh(preserve=false) {
   try {
     const arg=id ? enc(decodeURIComponent(id)) : "";
     const more = arg && name==="round" ? api("round/"+arg+"?reading=1") : arg && name==="data" ? api("dataset/"+arg) : null;
-    const [o,s,data,snapshot]=await Promise.all([api("overview"),api("system").catch(()=>null),more,
+    const [o,s,data,reference,snapshot]=await Promise.all([api("overview"),api("system").catch(()=>null),more,
+      name==="data"?api("hematology.json").catch(()=>null):null,
       atlas || fetch("/static/atlas.json").then(r=>r.ok?r.json():null).catch(()=>null)]);
     if (rev!==revision) return;
     const outdated = o.dashboard_version !== 2;
@@ -1058,6 +1080,7 @@ async function refresh(preserve=false) {
     atlas=snapshot && ["R001","R002"].every(id=>o.rounds.some(r=>r.id===id)) &&
       Object.values(snapshot.sets).every(v=>o.datasets.some(d=>d.slug===v.slug)) ? snapshot : null;
     overview=o; system=s; route=name; tab=null;
+    dictionary=reference?.datasets || null;
     dataset=name==="data"?data:null;
     round=name==="round"?data:null;
     navigation();

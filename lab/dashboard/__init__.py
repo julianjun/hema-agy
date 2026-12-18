@@ -166,6 +166,13 @@ def make_handler(app: App):
             path = url.path
             if path in ("/", "/index.html"):
                 return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if path in ("/api/hematology.md", "/api/hematology.json"):
+                ext = Path(path).suffix
+                file = app.p.root / "research" / "datasets" / ("_Hematology_reference" + ext)
+                if file.is_symlink() or not file.is_file() or app.p.root.resolve() not in file.resolve().parents:
+                    raise FileNotFoundError
+                mime = "application/json" if ext == ".json" else "text/plain"
+                return self._send(200, file.read_bytes(), mime + "; charset=utf-8")
             if path.startswith("/static/"):
                 file = (STATIC / path[len("/static/"):]).resolve()
                 if STATIC not in file.parents or not file.is_file():

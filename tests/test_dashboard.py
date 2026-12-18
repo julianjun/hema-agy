@@ -99,6 +99,17 @@ class DashboardTest(ProjectCase):
         except urllib.error.HTTPError as e:
             return e.code, e.read()
 
+    def test_hematology_reference_downloads(self):
+        self.assertEqual(self.req("/api/hematology.md")[0], 404)
+        self.write("research/datasets/_Hematology_reference.md", "# 血片")
+        self.write("research/datasets/_Hematology_reference.json", '{"datasets": {}}')
+        for ext in ("md", "json"):
+            code, body = self.req("/api/hematology." + ext)
+            self.assertEqual(code, 200)
+            path = self.p.root / "research/datasets" / ("_Hematology_reference." + ext)
+            self.assertEqual(body, path.read_bytes())
+        self.assertEqual(self.req("/api/hematology.tsv")[0], 404)
+
     def test_page_and_reads(self):
         code, html = self.req("/")
         self.assertEqual(code, 200)

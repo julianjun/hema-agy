@@ -1,0 +1,8843 @@
+{
+ "date": "2026-12-18",
+ "scope": "发布版本、实物清点与既有实验分开。未证实不代表不存在。",
+ "dimensions": "像素。w/h 为 min,p10,p50,p90,max。top 为高频宽×高及数目。",
+ "datasets": {
+  "acevedo-pbc": {
+   "name": "Acevedo PBC",
+   "path": "/public/home/jjhe/dataset/acevedo-pbc",
+   "source": [
+    "https://data.mendeley.com/datasets/snkd93bnjr/1",
+    "https://arxiv.org/pdf/2404.05022"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "单细胞中心小窗，周边可见红细胞等",
+   "task": "开发自动细胞形态识别系统",
+   "annotations": "目录八类，未成熟粒细胞是合并桶，血小板与有核红系也在分类空间。未为周围红细胞逐个给标签。",
+   "geometry": "发布的局部图，不同高度，未证实统一插值。",
+   "relations": "PBC 母库。与 WBCAtt、WBCAtt+、BloodMNIST、若干 VQA 和重打包库共享身份。",
+   "guard": "按母图及关联版本分组，不能把八类成绩直接对应五类。",
+   "summary": "",
+   "sizes": {
+    "n": 17092,
+    "top": [
+     [
+      "360×363",
+      16639
+     ],
+     [
+      "366×369",
+      250
+     ],
+     [
+      "360×360",
+      198
+     ],
+     [
+      "360×361",
+      2
+     ],
+     [
+      "361×360",
+      1
+     ],
+     [
+      "359×360",
+      1
+     ]
+    ],
+    "w": [
+     359,
+     360,
+     360,
+     360,
+     366
+    ],
+    "h": [
+     360,
+     363,
+     363,
+     363,
+     369
+    ],
+    "unique": 7,
+    "square": 198
+   },
+   "splits": {
+    "": 17092
+   },
+   "classes": [
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1218
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 3117
+    },
+    {
+     "code": "erythroblast",
+     "alias": null,
+     "meaning": "有核幼红细胞",
+     "n": 1551
+    },
+    {
+     "code": "ig",
+     "alias": null,
+     "meaning": "未成熟粒细胞合并类",
+     "n": 2895
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 1214
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1420
+    },
+    {
+     "code": "neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 3329
+    },
+    {
+     "code": "platelet",
+     "alias": null,
+     "meaning": "血小板",
+     "n": 2348
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 17,
+    "cross": null,
+    "near": 2,
+    "near_cross": null
+   },
+   "shared": {
+    "wbcatt": 10284,
+    "hemblip-annotation-csv": 7032,
+    "lzf5411-wbc-detection": 2519,
+    "txl-pbc": 500,
+    "neutrophil-abnormalities-barrera-2024": 33
+   },
+   "runs": {
+    "Ace": {
+     "path": "runs/R001/E2/20261217-124533-rgb/Ace.json",
+     "roles": [
+      "R001 E1 · 五类互测与重染",
+      "R001 E3 · 来源识别与颜色范围",
+      "R002 E4 · 五类互测、来源与特征统计",
+      "R001 E2 · 同图变色",
+      "R001 E3 · 色相与灰度",
+      "R002 E4 · 色相与变色",
+      "R002 E4 · 开发验证"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "五类。按文件名沿用 WB 划分，训练侧隔离 4 张、验证侧隔离 2 张。与 WB 共享母图，不能视为独立来源。",
+     "splits": {
+      "train": 6165,
+      "test": 3099,
+      "val": 1028
+     },
+     "pool": 0
+    },
+    "Ace8": {
+     "path": "runs/R001/E4/20261217-140604-others/Ace8.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "八类。五类沿用 Ace 和 WB 的相同母图，额外三类按母图七三分，选参时从新增类训练侧再留约 12%。",
+     "splits": {
+      "train": 10921,
+      "test": 5137,
+      "val": 1028
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[DinoBloom 原文](https://arxiv.org/pdf/2404.05022) 表 2 把该库留作外测。G 版线性分类加权 F1 为 91.8%，平衡准确率为 86.6%。论文正文写 11 类，需核对标签映射。这是外部报告，未在本地复现。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/acevedo-pbc/"
+  },
+  "allocate-2026-public-subset": {
+   "name": "ALLocate 2026 public subset",
+   "path": "/public/home/jjhe/dataset/allocate_2026_public_subset",
+   "source": [
+    "https://zenodo.org/records/21895890",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13619560/"
+   ],
+   "license": "Zenodo 记录标 Apache 2.0，逐项权利待核。",
+   "specimen": "人·外周血",
+   "field": "多细胞视野或 ROI，只有公开子集",
+   "task": "急性淋巴细胞白血病原始细胞定位",
+   "annotations": "YOLO 归一化中心和宽高框。0 伪影 515，1 原始细胞 380，2 正常 992。人工框的粒度不等于精细谱系标签。",
+   "geometry": "未证实是否缩放。",
+   "relations": "20 个标签文件，1,887 框。不能只数其中的 380 个目标当图数。",
+   "guard": "以视野分组。正常桶不能自动映射成熟淋巴细胞。",
+   "summary": "",
+   "sizes": {
+    "n": 20,
+    "top": [
+     [
+      "1024×1024",
+      20
+     ]
+    ],
+    "w": [
+     1024,
+     1024,
+     1024,
+     1024,
+     1024
+    ],
+    "h": [
+     1024,
+     1024,
+     1024,
+     1024,
+     1024
+    ],
+    "unique": 1,
+    "square": 20
+   },
+   "splits": {
+    "": 20
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "伪影",
+     "n": 515
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 380
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "正常",
+     "n": 992
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "框",
+   "usage": "发布包 data.yaml 定义三个编号，按视野汇总框的检出情况。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/allocate-2026-public-subset/"
+  },
+  "aml-hehr": {
+   "name": "AML-Hehr",
+   "path": "/public/home/jjhe/dataset/aml-hehr",
+   "source": [
+    "https://www.cancerimagingarchive.net/collection/aml-cytomorphology_mll_helmholtz/",
+    "https://arxiv.org/pdf/2404.05022"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "患者目录内多个单细胞窗",
+   "task": "患者级急性髓系白血病分子亚型识别",
+   "annotations": "病例诊断五组，含四种遗传学亚型或异常和对照。无逐细胞形态真值。",
+   "geometry": "已裁至 144×144，是否插值未核。",
+   "relations": "189 个患者目录。blood_patient 有同源副本和特征。",
+   "guard": "以患者为单位，不能把阳性患者的所有细胞标成原始细胞。",
+   "summary": "",
+   "sizes": {
+    "n": 81214,
+    "top": [
+     [
+      "144×144",
+      81214
+     ]
+    ],
+    "w": [
+     144,
+     144,
+     144,
+     144,
+     144
+    ],
+    "h": [
+     144,
+     144,
+     144,
+     144,
+     144
+    ],
+    "unique": 1,
+    "square": 81214
+   },
+   "splits": {
+    "": 81214
+   },
+   "classes": [
+    {
+     "code": "CBFB_MYH11",
+     "alias": null,
+     "meaning": "伴 CBFB::MYH11 融合的急性髓系白血病",
+     "n": 17212
+    },
+    {
+     "code": "NPM1",
+     "alias": null,
+     "meaning": "伴 NPM1 突变的急性髓系白血病",
+     "n": 17710
+    },
+    {
+     "code": "PML_RARA",
+     "alias": null,
+     "meaning": "伴 PML::RARA 融合的急性早幼粒细胞白血病",
+     "n": 11584
+    },
+    {
+     "code": "RUNX1_RUNX1T1",
+     "alias": null,
+     "meaning": "伴 RUNX1::RUNX1T1 融合的急性髓系白血病",
+     "n": 14403
+    },
+    {
+     "code": "control",
+     "alias": null,
+     "meaning": "对照组",
+     "n": 20305
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": null,
+    "near": 284,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "aml-hehr": {
+     "path": "runs/R002/E1/20261218-020622-pool/train_pool_100k.parquet",
+     "roles": [
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 224²，高度大于 224 用面积插值，其余双三次。",
+     "note": "按患者选 151/189 人，排除两张后按疾病组抽样。疾病分组并非细胞形态标签。",
+     "splits": {
+      "train": 22000
+     },
+     "pool": 22000
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "关联图像",
+   "usage": "[DinoBloom 原文](https://arxiv.org/pdf/2404.05022) 表 2 用患者级多实例学习，G 版五折加权 F1 为 93.1±2.5%。论文第 3 页写 189 人，第 5 页写 242 人，本地仅核到 189 人。这是外部报告，未在本地复现。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/aml-hehr/"
+  },
+  "aml-matek": {
+   "name": "AML-Matek",
+   "path": "/public/home/jjhe/dataset/aml-matek",
+   "source": [
+    "https://www.cancerimagingarchive.net/collection/aml-cytomorphology_lmu/",
+    "https://arxiv.org/pdf/2404.05022"
+   ],
+   "license": "CC BY 3.0。",
+   "specimen": "人·外周血",
+   "field": "单细胞中心 TIFF",
+   "task": "急性髓系白血病原始细胞和形态识别",
+   "annotations": "15 类目录。200 人来自 TCIA 发布说明，本地类别加图号不能恢复患者。",
+   "geometry": "发布为 400×400 小窗，插值未知。",
+   "relations": "与 AML-Hehr 监督层级不同。MYB 在这里是中幼粒细胞，MYO 才是原粒。",
+   "guard": "普通淋巴和非典型淋巴独立。双叶早幼粒不可无条件并入所有早幼粒。",
+   "summary": "PMB 保留项目既有双叶核早幼粒释义，跨库前仍需核对异常早幼粒的收录范围。",
+   "sizes": {
+    "n": 18365,
+    "top": [
+     [
+      "400×400",
+      18365
+     ]
+    ],
+    "w": [
+     400,
+     400,
+     400,
+     400,
+     400
+    ],
+    "h": [
+     400,
+     400,
+     400,
+     400,
+     400
+    ],
+    "unique": 1,
+    "square": 18365
+   },
+   "splits": {
+    "": 18365
+   },
+   "classes": [
+    {
+     "code": "BAS",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 79
+    },
+    {
+     "code": "EBO",
+     "alias": null,
+     "meaning": "有核幼红细胞",
+     "n": 78
+    },
+    {
+     "code": "EOS",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 424
+    },
+    {
+     "code": "KSC",
+     "alias": null,
+     "meaning": "涂抹或破碎细胞",
+     "n": 15
+    },
+    {
+     "code": "LYA",
+     "alias": null,
+     "meaning": "非典型淋巴细胞",
+     "n": 11
+    },
+    {
+     "code": "LYT",
+     "alias": null,
+     "meaning": "典型淋巴细胞",
+     "n": 3937
+    },
+    {
+     "code": "MMZ",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 15
+    },
+    {
+     "code": "MOB",
+     "alias": null,
+     "meaning": "原单核细胞",
+     "n": 26
+    },
+    {
+     "code": "MON",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1789
+    },
+    {
+     "code": "MYB",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 42
+    },
+    {
+     "code": "MYO",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 3268
+    },
+    {
+     "code": "NGB",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 109
+    },
+    {
+     "code": "NGS",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 8484
+    },
+    {
+     "code": "PMB",
+     "alias": null,
+     "meaning": "双叶核早幼粒细胞",
+     "n": 18
+    },
+    {
+     "code": "PMO",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 70
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "AML": {
+     "path": "runs/R001/E1/20261217-135710-shared/AML.json",
+     "roles": [
+      "R001 E1 · 五类互测与重染",
+      "R001 E3 · 来源识别与颜色范围",
+      "R002 E4 · 五类互测、来源与特征统计",
+      "R001 E2 / R002 E4 · 提供重染模板",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "外周血单细胞，按母图分组八二分。15 类全量与共同五类分开。颜色模板另从五类训练图取 11,858 张。",
+     "splits": {
+      "train": 14692,
+      "test": 3673
+     },
+     "pool": 10000
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[DinoBloom 原文](https://arxiv.org/pdf/2404.05022) 第 3–4 页将此库列为预训练来源，不能据名称推断某一张图是否被模型看过。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/aml-matek/"
+  },
+  "apl-aml": {
+   "name": "APL-AML",
+   "path": "/public/home/jjhe/dataset/apl-aml",
+   "source": [
+    "https://doi.org/10.6084/m9.figshare.14294675.v1"
+   ],
+   "license": "Figshare v1 标为 CC0。",
+   "specimen": "人·外周血",
+   "field": "混合，主要为细胞窗，Unsigned 中另有大视野",
+   "task": "以血涂片识别急性早幼粒细胞白血病与其他急性髓系白血病",
+   "annotations": "106 名患者。Signed 有细胞形态目录，Unsigned 多无逐细胞类别。APL、AML 为患者组。",
+   "geometry": "常见 360×363，另有数千像素图。无统一相机尺度证据。",
+   "relations": "同一患者 Signed 与 Unsigned 可能出现同一图。10 个 JPG 解码失败。",
+   "guard": "先按患者分组，再去同图。不能把 Signed 的标签批量传给 Unsigned。",
+   "summary": "Signed 形态还包括未分谱系的原始细胞、淋巴、变异淋巴、幼淋巴、涂抹细胞、分叶与杆状中性粒、单核、幼单核、早幼粒、中幼粒、晚幼粒、幼红细胞、巨型血小板、血小板聚集、嗜酸、嗜碱、浆细胞、伪影和未识别项。 Signed 目录每种形态的计数另表列出，不能代替图像所属的病例诊断。",
+   "sizes": {
+    "n": 25714,
+    "top": [
+     [
+      "360×363",
+      19925
+     ],
+     [
+      "360×365",
+      5504
+     ],
+     [
+      "360×364",
+      154
+     ],
+     [
+      "416×363",
+      10
+     ],
+     [
+      "2920×2960",
+      5
+     ],
+     [
+      "400×363",
+      5
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     360,
+     360,
+     2936
+    ],
+    "h": [
+     363,
+     363,
+     363,
+     365,
+     2968
+    ],
+    "unique": 72,
+    "square": 2
+   },
+   "splits": {
+    "": 25714
+   },
+   "classes": [
+    {
+     "code": "APL",
+     "alias": null,
+     "meaning": "急性早幼粒细胞白血病",
+     "n": 10611
+    },
+    {
+     "code": "AML",
+     "alias": null,
+     "meaning": "其他急性髓系白血病",
+     "n": 15103
+    }
+   ],
+   "segmentation": null,
+   "attributes": {
+    "Signed slides": {
+     "meaning": "签注形态（图）",
+     "values": {
+      "Blast, no lineage spec": 3307,
+      "Eosinophils": 108,
+      "Erythroblast": 521,
+      "Giant thrombocyte": 66,
+      "Lymphocyte, variant": 471,
+      "Lymphocyte": 3434,
+      "Promyelocyte": 688,
+      "Segmented neutrophils": 2092,
+      "Smudge cells": 2928,
+      "Monocyte": 1319,
+      "Basophil": 53,
+      "Metamyelocyte": 78,
+      "Myelocyte": 181,
+      "Band neutrophils": 171,
+      "Plasma cells": 58,
+      "Promonocyte": 71,
+      "Unidentified": 24,
+      "Thrombocyte aggregation": 22,
+      "Prolymphocyte": 1,
+      "Young Unidentified": 7,
+      "Arifact": 25
+     }
+    }
+   },
+   "dedup": {
+    "exact": 7817,
+    "cross": null,
+    "near": 2,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "关联图像",
+   "usage": "按原表 Cohort 区分队列，患者是独立计数单位。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/apl-aml/"
+  },
+  "aslan-bcdd": {
+   "name": "Aslan BCDD",
+   "path": "/public/home/jjhe/dataset/aslan-bcdd",
+   "source": [
+    "https://github.com/draaslan/blood-cell-detection-dataset"
+   ],
+   "license": "原仓库 README 指向随包 MIT License。",
+   "specimen": "人·外周血",
+   "field": "混合细胞视野",
+   "task": "红白细胞检测计数",
+   "annotations": "CSV 相对 xyxy 与 YOLO 表示。红细胞框 2,236，白细胞框 103。未提供白细胞五亚型。",
+   "geometry": "已发布 256²，是否拉伸未核。",
+   "relations": "CSV 和 YOLO 是同一批样本。与 TXL 汇编核对。",
+   "guard": "框没有逐像素边界，血小板未在标签字典中不能作已确认负例。",
+   "summary": "",
+   "sizes": {
+    "n": 100,
+    "top": [
+     [
+      "256×256",
+      100
+     ]
+    ],
+    "w": [
+     256,
+     256,
+     256,
+     256,
+     256
+    ],
+    "h": [
+     256,
+     256,
+     256,
+     256,
+     256
+    ],
+    "unique": 1,
+    "square": 100
+   },
+   "splits": {
+    "": 100
+   },
+   "classes": [
+    {
+     "code": "wbc",
+     "alias": null,
+     "meaning": "白细胞",
+     "n": 103
+    },
+    {
+     "code": "rbc",
+     "alias": null,
+     "meaning": "红细胞",
+     "n": 2236
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {
+    "txl-pbc": 100
+   },
+   "runs": {
+    "aslan-bcdd": {
+     "path": "runs/R002/E1/20261218-020622-pool/train_pool_100k.parquet",
+     "roles": [
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 224²，高度大于 224 用面积插值，其余双三次。",
+     "note": "红白细胞混合视野，整图使用，不按框抽细胞。",
+     "splits": {
+      "train": 100
+     },
+     "pool": 100
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "框",
+   "usage": "发布 CSV 给出归一化角点，每个目标单独计数。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/aslan-bcdd/"
+  },
+  "bbbc041seg": {
+   "name": "BBBC041Seg",
+   "path": "/public/home/jjhe/dataset/bbbc041seg",
+   "source": [
+    "https://github.com/Deponker/Blood-cell-segmentation-dataset",
+    "https://doi.org/10.1016/j.tice.2021.101653",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12620344/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12931453/"
+   ],
+   "license": "原仓库 README 标为 MIT，底层 BBBC 图像条款待核。",
+   "specimen": "人·外周血薄涂片",
+   "field": "多细胞视野，含疟疾背景",
+   "task": "比较血细胞语义分割算法",
+   "annotations": "混合血细胞轮廓。见分割条目。",
+   "geometry": "同名图可能是 JPG 或 PNG，标签为 PNG。保留非方形尺寸。",
+   "relations": "源图来自 BBBC041。Kaggle 同名 BCCD Dataset with mask 有相同 UUID，不能因名称认作独立 BCCD。",
+   "guard": "一图可有大量红细胞。二值结果不能拆成白细胞、健康及感染红细胞三个真值。",
+   "summary": "",
+   "sizes": {
+    "n": 1328,
+    "top": [
+     [
+      "1600×1200",
+      1208
+     ],
+     [
+      "1944×1383",
+      120
+     ]
+    ],
+    "w": [
+     1600,
+     1600,
+     1600,
+     1600,
+     1944
+    ],
+    "h": [
+     1200,
+     1200,
+     1200,
+     1200,
+     1383
+    ],
+    "unique": 2,
+    "square": 0
+   },
+   "splits": {
+    "": 1328
+   },
+   "classes": [],
+   "segmentation": {
+    "kind": "语义",
+    "targets": "混合血细胞前景",
+    "encoding": "同名 PNG，蓝通道各图均有 0/255。1,323 张三通道一致、5 张不一致。旧实验读 PIL 的首个颜色通道并阈值 >127。 红蓝通道按 >127 取前景时共有 198 个像素判断不同。",
+    "relationship": "无核、胞质、种类和实例 ID，无法仅由这层选出白细胞、感染红细胞或纯红细胞。",
+    "coverage": "多目标视野。不能假定所有红细胞边界或边缘残片穷尽标出。原库对象框是另一种监督。",
+    "evidence": "作者发布分割配对 1,328 张，逐像素标注者资质未核。PNG 与原图可不同扩展名。不要把 RGB 三通道当三个细胞类别。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 1,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "BBBC": {
+     "path": "runs/R001/E4/20261217-141041-fix/BBBC.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "混合细胞视野。同名 PNG 掩膜首通道大于 127 为前景，按图像尺寸分层、母图分组七三分。只测库内，未将前景解释为白细胞。",
+     "splits": {
+      "train": 930,
+      "test": 398
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Depto 等将原检测数据扩展为 1,328 对，比较 U-Net 系列、阈值和分水岭。MOLiNAS 用训练 956、验证 106、测试 266，报告其模型 IoU 87.91%。另有评测文称其为白细胞核，本地叠图可见大量红细胞样轮廓，未采用该文的类别解释。",
+   "pixel_filters": [
+    "semantic"
+   ],
+   "local_samples": "runs/_samples/bbbc041seg/"
+  },
+  "bccd": {
+   "name": "BCCD",
+   "path": "/public/home/jjhe/dataset/bccd",
+   "source": [
+    "https://github.com/Shenggan/BCCD_Dataset"
+   ],
+   "license": "BCCD 发布 README 明确标注 MIT，源图与标注来自两份资料。",
+   "specimen": "人·外周血",
+   "field": "多细胞视野",
+   "task": "血细胞检测和计数",
+   "annotations": "364 份 VOC XML，WBC 白细胞 372、RBC 红细胞 4,155、Platelets 血小板 361。框只分大类。",
+   "geometry": "640×480 统一画幅，插值未知。",
+   "relations": "与 WBC-Segmentation、Bio-Net、TXL 等核对共享图。",
+   "guard": "先核边缘细胞、遗漏小目标，再定义框级评估。没有原生实例轮廓。",
+   "summary": "",
+   "sizes": {
+    "n": 364,
+    "top": [
+     [
+      "640×480",
+      364
+     ]
+    ],
+    "w": [
+     640,
+     640,
+     640,
+     640,
+     640
+    ],
+    "h": [
+     480,
+     480,
+     480,
+     480,
+     480
+    ],
+    "unique": 1,
+    "square": 0
+   },
+   "splits": {
+    "val": 87,
+    "train": 205,
+    "test": 72
+   },
+   "classes": [
+    {
+     "code": "WBC",
+     "alias": null,
+     "meaning": "白细胞",
+     "n": 372
+    },
+    {
+     "code": "RBC",
+     "alias": null,
+     "meaning": "红细胞",
+     "n": 4155
+    },
+    {
+     "code": "Platelets",
+     "alias": null,
+     "meaning": "血小板",
+     "n": 361
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 0,
+    "near_cross": 0
+   },
+   "shared": {
+    "wbc-segmentation": 364,
+    "txl-pbc": 160
+   },
+   "runs": {
+    "bccd": {
+     "path": "runs/R002/E1/20261218-020622-pool/train_pool_100k.parquet",
+     "roles": [
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 224²，高度大于 224 用面积插值，其余双三次。",
+     "note": "只取官方训练折整幅视野，未用检测框裁剪。",
+     "splits": {
+      "train": 205
+     },
+     "pool": 205
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "框",
+   "usage": "使用 ImageSets 中互斥的 train、val、test，trainval 不重复加入。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/bccd/"
+  },
+  "bio-net": {
+   "name": "Bio-Net",
+   "path": "/public/home/jjhe/dataset/bio-net",
+   "source": [
+    "https://github.com/usmanalishams/DeepBioNet_dataset_BCCD_WBC_Classifition"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "混合。分类目录里的图也常是带背景视野，目标可偏心",
+   "task": "白细胞分类和血细胞检测",
+   "annotations": "分类分支 5,379 张四类。检测分支 2,182 张，2,005 份 XML。RBC 红细胞 107,154，WBC 白细胞 2,613，Platelets 血小板 3,978。另有 Platlets 15、platelets 10、dog 90、W 1、P 1，原码单列。",
+   "geometry": "汇编版，源和变换不统一。",
+   "relations": "两分支与 BCCD 等可重用同图。",
+   "guard": "不能直接把目录标签赋给整图所有细胞。dog、W、P 禁止猜映射，缺 XML 不能补成全负。",
+   "summary": "",
+   "sizes": {
+    "n": 7561,
+    "top": [
+     [
+      "640×480",
+      5012
+     ],
+     [
+      "480×640",
+      2470
+     ],
+     [
+      "680×480",
+      49
+     ],
+     [
+      "480×680",
+      30
+     ]
+    ],
+    "w": [
+     480,
+     480,
+     640,
+     640,
+     680
+    ],
+    "h": [
+     480,
+     480,
+     480,
+     640,
+     680
+    ],
+    "unique": 4,
+    "square": 0
+   },
+   "splits": {
+    "test": 180,
+    "train": 2002,
+    "": 5379
+   },
+   "classes": [
+    {
+     "code": "EOSINOPHIL",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 1892
+    },
+    {
+     "code": "LYMPHOCYTE",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 1547
+    },
+    {
+     "code": "MONOCYTE",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 521
+    },
+    {
+     "code": "NEUTROPHIL",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 1419
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 1239,
+    "cross": 133,
+    "near": 416,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "分类目录图像",
+   "usage": "分类与检测分别读标签。Training 和 Testing 只用于检测分支。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/bio-net/"
+  },
+  "blood5-2026": {
+   "name": "Blood5 2026",
+   "path": "/public/home/jjhe/dataset/blood5_2026",
+   "source": [
+    "https://zenodo.org/records/21628834",
+    "https://zenodo.org/api/records/21628834"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "单细胞分类数组",
+   "task": "成熟白细胞五分类",
+   "annotations": "Blood5 为五类，batches.meta 给顺序。包内另附 Blood3 及 400 张 SSLSeg 同名来源，不重复登记。",
+   "geometry": "发布已缩放至 150²。HWC 排列、BGR 通道，转 RGB 需换序。",
+   "relations": "同包分割是其他库的再分发，不能说成五类全有 mask。",
+   "guard": "原训练、测试存在相同像素。分组核对前不能直接评价泛化。",
+   "summary": "",
+   "sizes": {
+    "n": 25872,
+    "top": [
+     [
+      "150×150",
+      25872
+     ]
+    ],
+    "w": [
+     150,
+     150,
+     150,
+     150,
+     150
+    ],
+    "h": [
+     150,
+     150,
+     150,
+     150,
+     150
+    ],
+    "unique": 1,
+    "square": 25872
+   },
+   "splits": {
+    "train": 20697,
+    "test": 5175
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 662
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 738
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 6203
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 3209
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 15060
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 1390,
+    "cross": 447,
+    "near": 31,
+    "near_cross": 13
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Zenodo 说明列训练 20,697、测试 5,175，与本次批文件计数一致。跨集合像素重复见下。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/blood5-2026/"
+  },
+  "bloodmnist": {
+   "name": "BloodMNIST",
+   "path": "/public/home/jjhe/dataset/bloodmnist",
+   "source": [
+    "https://zenodo.org/records/10519652",
+    "https://github.com/MedMNIST/MedMNIST/blob/main/medmnist/info.py",
+    "https://medmnist.com/"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "单细胞，小分辨率多版本",
+   "task": "MedMNIST 标准化分类基准",
+   "annotations": "八类，NPZ 的 train/val/test 图像数组及标签。",
+   "geometry": "发布方从 Acevedo 居中取方窗并缩放。主清点 28²，另有 64、128、224 版。",
+   "relations": "同个母体四档分辨率，不是四批新图。",
+   "guard": "与 Acevedo 不能作为独立两域，原图和缩放版像素哈希不同。",
+   "summary": "",
+   "sizes": {
+    "n": 17092,
+    "top": [
+     [
+      "28×28",
+      17092
+     ]
+    ],
+    "w": [
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "h": [
+     28,
+     28,
+     28,
+     28,
+     28
+    ],
+    "unique": 1,
+    "square": 17092
+   },
+   "splits": {
+    "train": 11959,
+    "val": 1712,
+    "test": 3421
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1218
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 3117
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "有核幼红细胞",
+     "n": 1551
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "未成熟粒细胞合并类",
+     "n": 2895
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 1214
+    },
+    {
+     "code": "5",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1420
+    },
+    {
+     "code": "6",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 3329
+    },
+    {
+     "code": "7",
+     "alias": null,
+     "meaning": "血小板",
+     "n": 2348
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 17,
+    "cross": 9,
+    "near": 3,
+    "near_cross": 1
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[MedMNIST 官方表](https://medmnist.com/) 的 ResNet-18（28）报告 AUC 0.998、准确率 0.958。官方 7∶1∶2，跨划分有重复。这是外部报告，未在本地复现。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/bloodmnist/"
+  },
+  "bm-cells49": {
+   "name": "BM-Cells49",
+   "path": "/public/home/jjhe/dataset/bm_cells49",
+   "source": [
+    "https://doi.org/10.6084/m9.figshare.33238200.v2"
+   ],
+   "license": "既有笔记记为 CC BY 4.0，重新拉取的 Figshare API 许可字段为空，按具体版本另核。",
+   "specimen": "人·骨髓涂片",
+   "field": "大视野，多细胞",
+   "task": "49 类细粒度形态、检测与实例分割",
+   "annotations": "COCO 含对象 ID、类别、框和多边形，另有五折表。487 个 P 目录，作者称患者，独立身份以发布对应表为限。",
+   "geometry": "发布页规格与本地实际多种尺寸不同。不可统一写成 2736×1834。",
+   "relations": "与 MM-MCD 存在大规模逐像素重合。",
+   "guard": "按患者目录、母图和同源包隔离。49 类含红系前体，不能推出成熟红细胞或血小板完整标注。",
+   "summary": "",
+   "sizes": {
+    "n": 2466,
+    "top": [
+     [
+      "2736×1824",
+      1373
+     ],
+     [
+      "1824×1216",
+      1093
+     ]
+    ],
+    "w": [
+     1824,
+     1824,
+     2736,
+     2736,
+     2736
+    ],
+    "h": [
+     1216,
+     1216,
+     1824,
+     1824,
+     1824
+    ],
+    "unique": 2,
+    "square": 0
+   },
+   "splits": {
+    "": 2466
+   },
+   "classes": [
+    {
+     "code": "1",
+     "alias": "Mast cell",
+     "meaning": "肥大细胞",
+     "n": 16
+    },
+    {
+     "code": "2",
+     "alias": "Phagocyte",
+     "meaning": "吞噬细胞",
+     "n": 117
+    },
+    {
+     "code": "3",
+     "alias": "Endothelial cell",
+     "meaning": "内皮细胞",
+     "n": 64
+    },
+    {
+     "code": "4",
+     "alias": "Smear cell",
+     "meaning": "涂抹细胞",
+     "n": 1290
+    },
+    {
+     "code": "5",
+     "alias": "Mitotic figure",
+     "meaning": "有丝分裂象",
+     "n": 108
+    },
+    {
+     "code": "6",
+     "alias": "Degenerated cell",
+     "meaning": "退变细胞",
+     "n": 1146
+    },
+    {
+     "code": "7",
+     "alias": "Normal plasma cell",
+     "meaning": "正常浆细胞",
+     "n": 356
+    },
+    {
+     "code": "8",
+     "alias": "Abnormal plasma cell",
+     "meaning": "异常浆细胞",
+     "n": 588
+    },
+    {
+     "code": "9",
+     "alias": "Metastatic cancer cell",
+     "meaning": "转移癌细胞",
+     "n": 8
+    },
+    {
+     "code": "10",
+     "alias": "Myeloblast",
+     "meaning": "原粒细胞",
+     "n": 1139
+    },
+    {
+     "code": "11",
+     "alias": "Promyelocyte",
+     "meaning": "早幼粒细胞",
+     "n": 497
+    },
+    {
+     "code": "12",
+     "alias": "Myelocyte",
+     "meaning": "中幼粒细胞",
+     "n": 2803
+    },
+    {
+     "code": "13",
+     "alias": "Metamyelocyte",
+     "meaning": "晚幼粒细胞",
+     "n": 1713
+    },
+    {
+     "code": "14",
+     "alias": "Band neutrophil",
+     "meaning": "杆状核中性粒细胞",
+     "n": 2788
+    },
+    {
+     "code": "15",
+     "alias": "Segmented neutrophil",
+     "meaning": "分叶核中性粒细胞",
+     "n": 1918
+    },
+    {
+     "code": "16",
+     "alias": "Hypersegmented neutrophil",
+     "meaning": "过分叶中性粒细胞",
+     "n": 1
+    },
+    {
+     "code": "17",
+     "alias": "Dysplastic granulocyte",
+     "meaning": "发育异常粒细胞",
+     "n": 76
+    },
+    {
+     "code": "18",
+     "alias": "Abnormal promyelocyte",
+     "meaning": "异常早幼粒细胞",
+     "n": 273
+    },
+    {
+     "code": "19",
+     "alias": "Eosinophilic myelocyte",
+     "meaning": "嗜酸中幼粒细胞",
+     "n": 152
+    },
+    {
+     "code": "20",
+     "alias": "Eosinophilic metamyelocyte",
+     "meaning": "嗜酸晚幼粒细胞",
+     "n": 106
+    },
+    {
+     "code": "21",
+     "alias": "Eosinophilic band",
+     "meaning": "杆状核嗜酸性粒细胞",
+     "n": 73
+    },
+    {
+     "code": "22",
+     "alias": "Eosinophilic segmented",
+     "meaning": "分叶核嗜酸性粒细胞",
+     "n": 110
+    },
+    {
+     "code": "23",
+     "alias": "Basophilic myelocyte",
+     "meaning": "嗜碱中幼粒细胞",
+     "n": 14
+    },
+    {
+     "code": "24",
+     "alias": "Basophilic metamyelocyte",
+     "meaning": "嗜碱晚幼粒细胞",
+     "n": 6
+    },
+    {
+     "code": "25",
+     "alias": "Basophilic band",
+     "meaning": "杆状核嗜碱性粒细胞",
+     "n": 5
+    },
+    {
+     "code": "26",
+     "alias": "Basophilic segmented",
+     "meaning": "分叶核嗜碱性粒细胞",
+     "n": 13
+    },
+    {
+     "code": "27",
+     "alias": "Abnormal eosinophil",
+     "meaning": "异常嗜酸性粒细胞",
+     "n": 11
+    },
+    {
+     "code": "28",
+     "alias": "Pronormoblast",
+     "meaning": "原红细胞",
+     "n": 112
+    },
+    {
+     "code": "29",
+     "alias": "Basophilic normoblast",
+     "meaning": "嗜碱性早幼红细胞",
+     "n": 459
+    },
+    {
+     "code": "30",
+     "alias": "Polychromatic normoblast",
+     "meaning": "多染性中幼红细胞",
+     "n": 2669
+    },
+    {
+     "code": "31",
+     "alias": "Orthochromatic normoblast",
+     "meaning": "正染性晚幼红细胞",
+     "n": 2428
+    },
+    {
+     "code": "32",
+     "alias": "Megaloblastic basophilic normoblast",
+     "meaning": "巨幼样嗜碱性幼红",
+     "n": 44
+    },
+    {
+     "code": "33",
+     "alias": "Megaloblastic polychromatic normoblast",
+     "meaning": "巨幼样多染性幼红",
+     "n": 76
+    },
+    {
+     "code": "34",
+     "alias": "Megaloblastic orthochromatic normoblast",
+     "meaning": "巨幼样正染性幼红",
+     "n": 69
+    },
+    {
+     "code": "35",
+     "alias": "Other dysplastic erythroblast",
+     "meaning": "其他发育异常幼红",
+     "n": 77
+    },
+    {
+     "code": "36",
+     "alias": "Lymphoblast",
+     "meaning": "淋巴母细胞",
+     "n": 1021
+    },
+    {
+     "code": "37",
+     "alias": "Prolymphocyte",
+     "meaning": "幼淋巴细胞",
+     "n": 207
+    },
+    {
+     "code": "38",
+     "alias": "Mature lymphocyte",
+     "meaning": "成熟淋巴细胞",
+     "n": 3243
+    },
+    {
+     "code": "39",
+     "alias": "Reactive lymphocyte",
+     "meaning": "反应性淋巴细胞",
+     "n": 76
+    },
+    {
+     "code": "40",
+     "alias": "Lymphoma cell",
+     "meaning": "淋巴瘤细胞",
+     "n": 285
+    },
+    {
+     "code": "41",
+     "alias": "Monoblast",
+     "meaning": "原单核细胞",
+     "n": 586
+    },
+    {
+     "code": "42",
+     "alias": "Promonocyte",
+     "meaning": "幼单核细胞",
+     "n": 106
+    },
+    {
+     "code": "43",
+     "alias": "Mature monocyte",
+     "meaning": "成熟单核细胞",
+     "n": 662
+    },
+    {
+     "code": "44",
+     "alias": "Abnormal monocyte",
+     "meaning": "异常单核细胞",
+     "n": 1
+    },
+    {
+     "code": "45",
+     "alias": "Megakaryoblast",
+     "meaning": "原巨核细胞",
+     "n": 7
+    },
+    {
+     "code": "46",
+     "alias": "Promegakaryocyte",
+     "meaning": "幼巨核细胞",
+     "n": 11
+    },
+    {
+     "code": "47",
+     "alias": "Granular megakaryocyte",
+     "meaning": "颗粒型巨核细胞",
+     "n": 33
+    },
+    {
+     "code": "48",
+     "alias": "Platelet-producing megakaryocyte",
+     "meaning": "产板型巨核细胞",
+     "n": 19
+    },
+    {
+     "code": "49",
+     "alias": "Bare nucleus megakaryocyte",
+     "meaning": "裸核巨核细胞",
+     "n": 5
+    }
+   ],
+   "segmentation": {
+    "kind": "实例·COCO",
+    "targets": "49 类指定骨髓目标",
+    "encoding": "annotation.json 每条对象带类别、框、分割多边形。每个对象可以有多个轮廓，须按 annotation ID 成组。",
+    "relationship": "可保留实例、类别和独立轮廓。没有每个对象的核和胞质分层。轮廓重叠时保留各自掩膜，不能依写入次序决定临床遮挡。",
+    "coverage": "只确认指定类别，未证实所有背景细胞穷尽标出。红系幼细胞和成熟红细胞不同，产板巨核细胞与游离血小板不同。",
+    "evidence": "专家实例标注，27,587 条。第一折训练 4 张和测试 1 张无多边形。旧二值任务所有实例合并，未测实例分离或 49 类。",
+    "instance_status": "独立实例"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {
+    "mm-mcd": 2466
+   },
+   "runs": {
+    "BM49": {
+     "path": "runs/R001/E4/20261217-140604-others/BM49.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "骨髓视野，官方第 1 折，按目录分组。所有实例多边形填成一个前景类，舍去类别和实例边界。只测库内。空掩膜仍参与全量像素计分。",
+     "splits": {
+      "test": 510,
+      "train": 1956
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "实例",
+   "usage": "发布 v2 主任务是 49 类实例分割，提供官方五折。按病例及图像 ID 读 COCO。R001 的第一折只保留前景并集。MM-MCD 中能逐像素匹配全部 2,466 种图像。",
+   "pixel_filters": [
+    "instance"
+   ],
+   "local_samples": "runs/_samples/bm-cells49/"
+  },
+  "bmc": {
+   "name": "BMC",
+   "path": "/public/home/jjhe/dataset/bmc",
+   "source": [
+    "https://huggingface.co/datasets/ekim15/bone_marrow_cell_dataset/tree/main",
+    "https://arxiv.org/pdf/2404.05022"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·骨髓涂片",
+   "field": "单细胞中心窗",
+   "task": "骨髓形态分类",
+   "annotations": "本地 Hugging Face 第三方 Parquet 版，21 类含伪影及不可辨认。文献病例数不能替代本地患者表。",
+   "geometry": "已裁成 250²，重打包不证明缩放，插值未知。",
+   "relations": "训练分片有一张严格解码异常，另有跨划分重复。",
+   "guard": "MYB 与 AML-Matek 同指中幼粒。BLA 谱系未细分，不能直接当作原粒。红系桶与原红细胞边界需另核。",
+   "summary": "",
+   "sizes": {
+    "n": 171374,
+    "top": [
+     [
+      "250×250",
+      171374
+     ]
+    ],
+    "w": [
+     250,
+     250,
+     250,
+     250,
+     250
+    ],
+    "h": [
+     250,
+     250,
+     250,
+     250,
+     250
+    ],
+    "unique": 1,
+    "square": 171374
+   },
+   "splits": {
+    "test": 17135,
+    "train": 137093,
+    "val": 17146
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": "ABE",
+     "meaning": "异常嗜酸性粒细胞",
+     "n": 8
+    },
+    {
+     "code": "1",
+     "alias": "ART",
+     "meaning": "伪影",
+     "n": 19630
+    },
+    {
+     "code": "2",
+     "alias": "BAS",
+     "meaning": "嗜碱性粒细胞",
+     "n": 441
+    },
+    {
+     "code": "3",
+     "alias": "BLA",
+     "meaning": "原始细胞（谱系未分）",
+     "n": 11973
+    },
+    {
+     "code": "4",
+     "alias": "EBO",
+     "meaning": "有核幼红细胞",
+     "n": 27395
+    },
+    {
+     "code": "5",
+     "alias": "EOS",
+     "meaning": "嗜酸性粒细胞",
+     "n": 5883
+    },
+    {
+     "code": "6",
+     "alias": "FGC",
+     "meaning": "柴捆细胞（成束 Auer 小体）",
+     "n": 47
+    },
+    {
+     "code": "7",
+     "alias": "HAC",
+     "meaning": "毛细胞",
+     "n": 409
+    },
+    {
+     "code": "8",
+     "alias": "KSC",
+     "meaning": "涂抹或破碎细胞",
+     "n": 42
+    },
+    {
+     "code": "9",
+     "alias": "LYI",
+     "meaning": "未成熟淋巴细胞",
+     "n": 65
+    },
+    {
+     "code": "10",
+     "alias": "LYT",
+     "meaning": "淋巴细胞",
+     "n": 26242
+    },
+    {
+     "code": "11",
+     "alias": "MMZ",
+     "meaning": "晚幼粒细胞",
+     "n": 3055
+    },
+    {
+     "code": "12",
+     "alias": "MON",
+     "meaning": "单核细胞",
+     "n": 4040
+    },
+    {
+     "code": "13",
+     "alias": "MYB",
+     "meaning": "中幼粒细胞",
+     "n": 6557
+    },
+    {
+     "code": "14",
+     "alias": "NGB",
+     "meaning": "杆状核中性粒细胞",
+     "n": 9968
+    },
+    {
+     "code": "15",
+     "alias": "NGS",
+     "meaning": "分叶核中性粒细胞",
+     "n": 29424
+    },
+    {
+     "code": "16",
+     "alias": "NIF",
+     "meaning": "不可辨认",
+     "n": 3538
+    },
+    {
+     "code": "17",
+     "alias": "OTH",
+     "meaning": "其他",
+     "n": 294
+    },
+    {
+     "code": "18",
+     "alias": "PEB",
+     "meaning": "原红细胞",
+     "n": 2740
+    },
+    {
+     "code": "19",
+     "alias": "PLM",
+     "meaning": "浆细胞",
+     "n": 7629
+    },
+    {
+     "code": "20",
+     "alias": "PMO",
+     "meaning": "早幼粒细胞",
+     "n": 11994
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": 1,
+    "near": 981,
+    "near_cross": 281
+   },
+   "shared": {},
+   "runs": {
+    "BMC": {
+     "path": "runs/R001/E4/20261217-140002-parquet/BMC.json",
+     "roles": [
+      "R002 E4 · 开发验证",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "骨髓单细胞，HF 版三划分。去 1 张坏图、1 张训练重复，再隔离 2 张训练近重复。跨库与 MDS 只比共同五类。续训抽样保留不超过 500 张的小类。",
+     "splits": {
+      "test": 17135,
+      "train": 137089,
+      "val": 17146
+     },
+     "pool": 38000
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[DinoBloom 原文](https://arxiv.org/pdf/2404.05022) 表 3 用 80∶20，S 版线性分类加权 F1 85.7%、平衡准确率 71.4%。本地保留 HF 三份划分，不能直接比数值。这是外部报告，未在本地复现。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/bmc/"
+  },
+  "bmcd-fgcd": {
+   "name": "BMCD-FGCD",
+   "path": "/public/home/jjhe/dataset/bmcd_fgcd",
+   "source": [
+    "https://github.com/JustlfC03/SCKansformer",
+    "https://arxiv.org/html/2406.09931v3",
+    "https://github.com/JustlfC03/SCKansformer/blob/main/img/Detail.png"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·骨髓涂片",
+   "field": "单细胞 PNG，尺寸随目标变化",
+   "task": "细粒度骨髓分类",
+   "annotations": "三位资深医师标注的作者说明见论文。使用仓库 Detail.png 与本地计数逐行核对。仅声明可核对的编号。",
+   "geometry": "多种方形小图，论文训练时 224 裁切不代表发布时已 224。",
+   "relations": "尾部类别编号与论文表冲突，勿按排序后行号补齐。",
+   "guard": "划分有重复。类别未核者暂不能参加跨库同义标签比较。",
+   "summary": "Detail.png 中 19–22 无样本。34–37 依次为原浆、幼浆、成熟浆及原表 Bistiocyte；本地没有同号目录。原表 29–33、38、39 与实物计数冲突，不能按样本数重新贴标签。",
+   "sizes": {
+    "n": 92335,
+    "top": [
+     [
+      "201×201",
+      1472
+     ],
+     [
+      "189×189",
+      1360
+     ],
+     [
+      "177×177",
+      1354
+     ],
+     [
+      "165×165",
+      1322
+     ],
+     [
+      "141×141",
+      1319
+     ],
+     [
+      "153×153",
+      1181
+     ]
+    ],
+    "w": [
+     49,
+     109,
+     172,
+     249,
+     1280
+    ],
+    "h": [
+     49,
+     109,
+     172,
+     249,
+     960
+    ],
+    "unique": 3988,
+    "square": 86854
+   },
+   "splits": {
+    "test": 18458,
+    "train": 73877
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "造血原始细胞",
+     "n": 5
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 1952
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 1803
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "中性中幼粒细胞",
+     "n": 5427
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "中性晚幼粒细胞",
+     "n": 14065
+    },
+    {
+     "code": "5",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 14034
+    },
+    {
+     "code": "6",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 9252
+    },
+    {
+     "code": "7",
+     "alias": null,
+     "meaning": "嗜酸中幼粒阶段",
+     "n": 124
+    },
+    {
+     "code": "8",
+     "alias": null,
+     "meaning": "嗜酸晚幼粒阶段",
+     "n": 922
+    },
+    {
+     "code": "9",
+     "alias": null,
+     "meaning": "杆状核嗜酸性粒细胞",
+     "n": 165
+    },
+    {
+     "code": "10",
+     "alias": null,
+     "meaning": "分叶核嗜酸性粒细胞（原表英文异常）",
+     "n": 685
+    },
+    {
+     "code": "11",
+     "alias": null,
+     "meaning": "嗜碱中幼粒阶段",
+     "n": 20
+    },
+    {
+     "code": "12",
+     "alias": null,
+     "meaning": "嗜碱晚幼粒阶段",
+     "n": 40
+    },
+    {
+     "code": "13",
+     "alias": null,
+     "meaning": "杆状核嗜碱性粒细胞",
+     "n": 5
+    },
+    {
+     "code": "14",
+     "alias": null,
+     "meaning": "分叶核嗜碱性粒细胞",
+     "n": 30
+    },
+    {
+     "code": "15",
+     "alias": null,
+     "meaning": "原红细胞",
+     "n": 112
+    },
+    {
+     "code": "16",
+     "alias": null,
+     "meaning": "早幼红细胞",
+     "n": 328
+    },
+    {
+     "code": "17",
+     "alias": null,
+     "meaning": "中幼红细胞",
+     "n": 7179
+    },
+    {
+     "code": "18",
+     "alias": null,
+     "meaning": "晚幼红细胞",
+     "n": 10242
+    },
+    {
+     "code": "23",
+     "alias": null,
+     "meaning": "幼淋巴细胞",
+     "n": 5732
+    },
+    {
+     "code": "24",
+     "alias": null,
+     "meaning": "成熟淋巴细胞",
+     "n": 14716
+    },
+    {
+     "code": "25",
+     "alias": null,
+     "meaning": "异型淋巴细胞",
+     "n": 332
+    },
+    {
+     "code": "26",
+     "alias": null,
+     "meaning": "原单核细胞",
+     "n": 326
+    },
+    {
+     "code": "27",
+     "alias": null,
+     "meaning": "幼单核细胞",
+     "n": 1205
+    },
+    {
+     "code": "28",
+     "alias": null,
+     "meaning": "成熟单核细胞",
+     "n": 2879
+    },
+    {
+     "code": "29",
+     "alias": null,
+     "meaning": "未核准（作者同号为原巨核但表中 0）",
+     "n": 10
+    },
+    {
+     "code": "30",
+     "alias": null,
+     "meaning": "未核准（同号幼巨核但表中 0）",
+     "n": 268
+    },
+    {
+     "code": "31",
+     "alias": null,
+     "meaning": "未核准（同号颗粒巨核计数不符）",
+     "n": 237
+    },
+    {
+     "code": "32",
+     "alias": null,
+     "meaning": "未核准（同号产板巨核但表中 0）",
+     "n": 5
+    },
+    {
+     "code": "33",
+     "alias": null,
+     "meaning": "未核准（同号裸核巨核计数不符）",
+     "n": 205
+    },
+    {
+     "code": "38",
+     "alias": null,
+     "meaning": "未核准（同号幼稚细胞计数不符）",
+     "n": 25
+    },
+    {
+     "code": "39",
+     "alias": null,
+     "meaning": "未核准（同号未识别但表中 0）",
+     "n": 5
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 411,
+    "cross": 134,
+    "near": 29449,
+    "near_cross": 9380
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "SCKansformer 仓库对应的发布包提供 train 和 test。按原类别码核对类频。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/bmcd-fgcd/"
+  },
+  "c-nmc-2019": {
+   "name": "C-NMC 2019",
+   "path": "/public/home/jjhe/dataset/c-nmc-2019",
+   "source": [
+    "https://www.cancerimagingarchive.net/collection/c-nmc-2019/"
+   ],
+   "license": "CC BY 3.0。",
+   "specimen": "人·外周血",
+   "field": "去背景单细胞，常见黑底",
+   "task": "儿童 B 系急性淋巴细胞白血病恶性细胞与正常细胞鉴别",
+   "annotations": "ALL 恶性 B 淋巴母细胞，HEM 正常 B 淋巴细胞。训练文件名有 UID，初赛另表，决赛 2,586 图无本地真值。",
+   "geometry": "上游分割、去背景及颜色处理。",
+   "relations": "黑底图像不是独立专家边界文件。",
+   "guard": "按 UID。黑色比例及是否去背景可成为域信号。不能将 HEM 当作全部正常白细胞。",
+   "summary": "下表类别计数是已从目录解析的训练部分。初赛标签需另连，禁止把其他图补成正常。",
+   "sizes": {
+    "n": 15114,
+    "top": [
+     [
+      "450×450",
+      12528
+     ],
+     [
+      "600×600",
+      2586
+     ]
+    ],
+    "w": [
+     450,
+     450,
+     450,
+     600,
+     600
+    ],
+    "h": [
+     450,
+     450,
+     450,
+     600,
+     600
+    ],
+    "unique": 2,
+    "square": 15114
+   },
+   "splits": {
+    "train": 10661,
+    "prelim": 1867,
+    "final": 2586
+   },
+   "classes": [
+    {
+     "code": "all",
+     "alias": null,
+     "meaning": "恶性 B 淋巴母细胞",
+     "n": 7272
+    },
+    {
+     "code": "hem",
+     "alias": null,
+     "meaning": "正常 B 淋巴细胞",
+     "n": 3389
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 112,
+    "cross": 6,
+    "near": 23907965,
+    "near_cross": 10272295
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "TCIA 挑战页采用加权 F1。训练保留 fold，prelim 和 final 不合并。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/c-nmc-2019/"
+  },
+  "caitomorph": {
+   "name": "cAItomorph",
+   "path": "/public/home/jjhe/dataset/caitomorph",
+   "source": [
+    "https://nefeli.helmholtz-munich.de/records/9bv4e-3ag16"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "病例下大量单细胞图",
+   "task": "患者级疾病识别、外部测试",
+   "annotations": "官方测试包 409 位患者，8 组粗诊断、18 种细诊断、细胞数。没有据此得到逐细胞疾病标签。",
+   "geometry": "144² 小图，插值未知。",
+   "relations": "blood_patient、Haemorasis 的相关条目不另计。",
+   "guard": "保留测试属性，禁止挪作训练或调参。按患者计分。",
+   "summary": "病例粗组为急性白血病 46、健康 99、淋巴瘤 57、骨髓增生异常 38、骨髓增生异常与骨髓增殖重叠 22、骨髓增殖性肿瘤 48、浆细胞肿瘤 57、反应性改变 42。下列按图计，不代表患病人数。",
+   "sizes": {
+    "n": 201560,
+    "top": [
+     [
+      "144×144",
+      201560
+     ]
+    ],
+    "w": [
+     144,
+     144,
+     144,
+     144,
+     144
+    ],
+    "h": [
+     144,
+     144,
+     144,
+     144,
+     144
+    ],
+    "unique": 1,
+    "square": 201560
+   },
+   "splits": {
+    "test": 201560
+   },
+   "classes": [
+    {
+     "code": "ALL",
+     "alias": null,
+     "meaning": "急性淋巴细胞白血病",
+     "n": 3497
+    },
+    {
+     "code": "AML",
+     "alias": null,
+     "meaning": "急性髓系白血病",
+     "n": 17854
+    },
+    {
+     "code": "AL",
+     "alias": null,
+     "meaning": "急性白血病未细分",
+     "n": 998
+    },
+    {
+     "code": "B-cell neoplasm",
+     "alias": null,
+     "meaning": "B 细胞肿瘤",
+     "n": 26082
+    },
+    {
+     "code": "HCL",
+     "alias": null,
+     "meaning": "毛细胞白血病",
+     "n": 1500
+    },
+    {
+     "code": "T-cell neoplasm",
+     "alias": null,
+     "meaning": "T 细胞肿瘤",
+     "n": 499
+    },
+    {
+     "code": "CMML",
+     "alias": null,
+     "meaning": "慢性粒单核细胞白血病",
+     "n": 6992
+    },
+    {
+     "code": "MDS / MPN",
+     "alias": null,
+     "meaning": "骨髓增生异常与骨髓增殖性肿瘤重叠",
+     "n": 2998
+    },
+    {
+     "code": "MPN / MDS-RS-T",
+     "alias": null,
+     "meaning": "伴环形铁粒幼细胞及血小板增多的重叠类别",
+     "n": 1000
+    },
+    {
+     "code": "MDS",
+     "alias": null,
+     "meaning": "骨髓增生异常综合征",
+     "n": 18572
+    },
+    {
+     "code": "MPN",
+     "alias": null,
+     "meaning": "骨髓增殖性肿瘤",
+     "n": 17706
+    },
+    {
+     "code": "ET",
+     "alias": null,
+     "meaning": "原发性血小板增多症",
+     "n": 1498
+    },
+    {
+     "code": "CML",
+     "alias": null,
+     "meaning": "慢性髓系白血病",
+     "n": 3997
+    },
+    {
+     "code": "PV",
+     "alias": null,
+     "meaning": "真性红细胞增多症",
+     "n": 500
+    },
+    {
+     "code": "MM",
+     "alias": null,
+     "meaning": "多发性骨髓瘤",
+     "n": 27852
+    },
+    {
+     "code": "PCL",
+     "alias": null,
+     "meaning": "浆细胞白血病",
+     "n": 500
+    },
+    {
+     "code": "Reactive changes",
+     "alias": null,
+     "meaning": "反应性改变",
+     "n": 20431
+    },
+    {
+     "code": "Stem cell donor",
+     "alias": null,
+     "meaning": "造血干细胞供者",
+     "n": 49084
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 6022,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "关联图像",
+   "usage": "发布表区分粗诊断与细诊断。本包只有测试数据，不能用于预训练、选模型或调参。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/caitomorph/"
+  },
+  "cytodata": {
+   "name": "CytoData",
+   "path": "/public/home/jjhe/dataset/cytodata",
+   "source": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12629977/",
+    "https://www.nature.com/articles/s42256-025-01122-7"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "局部细胞图，专家小包与大规模批量包",
+   "task": "生成式形态建模、分类和不确定性研究",
+   "annotations": "专家小包 4,994 图，含 10 类与置信度资料。六名血液专家，分歧另复核。另有 553,768 张 bulk，按未标注处理。",
+   "geometry": "发布图是现成局部窗。bulk 和专家分支处理历史需分别追。",
+   "relations": "certainty 评价表不新增图像。",
+   "guard": "批量包目录不能当专家类别。预训练时检查与小包测试图的重复及同片。",
+   "summary": "",
+   "sizes": {
+    "n": 558762,
+    "top": [
+     [
+      "360×364",
+      558185
+     ],
+     [
+      "360×368",
+      71
+     ],
+     [
+      "360×376",
+      43
+     ],
+     [
+      "368×364",
+      39
+     ],
+     [
+      "360×384",
+      39
+     ],
+     [
+      "360×392",
+      36
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     360,
+     360,
+     624
+    ],
+    "h": [
+     364,
+     364,
+     364,
+     364,
+     480
+    ],
+    "unique": 118,
+    "square": 9
+   },
+   "splits": {
+    "": 553768,
+    "test": 1000,
+    "train": 3500,
+    "val": 494
+   },
+   "classes": [
+    {
+     "code": "artefact",
+     "alias": null,
+     "meaning": "伪影",
+     "n": 987
+    },
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 95
+    },
+    {
+     "code": "blast",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 89
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 282
+    },
+    {
+     "code": "erythroblast",
+     "alias": null,
+     "meaning": "幼红细胞",
+     "n": 191
+    },
+    {
+     "code": "ig",
+     "alias": null,
+     "meaning": "未成熟粒细胞",
+     "n": 262
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 989
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 560
+    },
+    {
+     "code": "neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 1422
+    },
+    {
+     "code": "platelet",
+     "alias": null,
+     "meaning": "血小板",
+     "n": 117
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 5047,
+    "cross": 0,
+    "near": 50052,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "专家小包图像",
+   "usage": "CytoDiffusion 论文摘要报告异常检测 AUC 0.990 对 0.916，不能移作这里的分类分数。这是外部报告，未在本地复现。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/cytodata/"
+  },
+  "cytologia": {
+   "name": "CytologIA",
+   "path": "/public/home/jjhe/dataset/cytologia",
+   "source": [
+    "https://www.data.gouv.fr/datasets/cytologia",
+    "https://doi.org/10.60597/9st8-xe88"
+   ],
+   "license": "发布页列 CC BY 3.0 与 Licence Ouverte 2.0，具体适用项待核。",
+   "specimen": "人·外周血",
+   "field": "局部视野，常见单个突出目标，一图可有多个标注框",
+   "task": "多中心正常和病理白细胞检测分类挑战",
+   "annotations": "CSV 为 NAME、像素 x1 y1 x2 y2、class。69,168 图，75,437 框。23 类混合形态与病种相关细胞。中文释义按项目既有 GFHC 对照表，非逐项新临床复核。",
+   "geometry": "原始局部图大小不一。真值框裁剪属于后处理。",
+   "relations": "比赛名单是关联仓库恢复，原始 CSV 未自带划分。",
+   "guard": "同图所有框必须同组。PNN 不保证只含分叶型。Thromb 按既有映射为巨型血小板，非全部血小板。",
+   "summary": "Thromb 等释义保留项目既有对照，官方发布页未逐项给出等价定义。不能凭中文近义词强行对齐。",
+   "sizes": {
+    "n": 69168,
+    "top": [
+     [
+      "368×370",
+      21850
+     ],
+     [
+      "368×369",
+      12898
+     ],
+     [
+      "360×366",
+      10847
+     ],
+     [
+      "360×363",
+      7893
+     ],
+     [
+      "360×360",
+      6927
+     ],
+     [
+      "608×608",
+      4195
+     ]
+    ],
+    "w": [
+     295,
+     360,
+     368,
+     368,
+     608
+    ],
+    "h": [
+     293,
+     360,
+     369,
+     370,
+     608
+    ],
+    "unique": 92,
+    "square": 11305
+   },
+   "splits": {
+    "train": 48417,
+    "test": 20751
+   },
+   "classes": [
+    {
+     "code": "B",
+     "alias": null,
+     "meaning": "未分化原始细胞",
+     "n": 3217
+    },
+    {
+     "code": "BA",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1432
+    },
+    {
+     "code": "EO",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 3482
+    },
+    {
+     "code": "Er",
+     "alias": null,
+     "meaning": "幼红细胞",
+     "n": 3302
+    },
+    {
+     "code": "LAM3",
+     "alias": null,
+     "meaning": "急性早幼粒白血病相关异常细胞",
+     "n": 4784
+    },
+    {
+     "code": "LF",
+     "alias": null,
+     "meaning": "滤泡性淋巴瘤细胞",
+     "n": 3111
+    },
+    {
+     "code": "LGL",
+     "alias": null,
+     "meaning": "大颗粒淋巴细胞",
+     "n": 3474
+    },
+    {
+     "code": "LH_lyAct",
+     "alias": null,
+     "meaning": "活化或反应性淋巴细胞",
+     "n": 2430
+    },
+    {
+     "code": "LLC",
+     "alias": null,
+     "meaning": "慢性淋巴细胞白血病细胞",
+     "n": 4495
+    },
+    {
+     "code": "LM",
+     "alias": null,
+     "meaning": "套细胞淋巴瘤细胞",
+     "n": 1344
+    },
+    {
+     "code": "LY",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 2994
+    },
+    {
+     "code": "LZMG",
+     "alias": null,
+     "meaning": "淋巴结边缘区淋巴瘤细胞",
+     "n": 1202
+    },
+    {
+     "code": "LyB",
+     "alias": null,
+     "meaning": "淋巴母细胞",
+     "n": 4345
+    },
+    {
+     "code": "Lysee",
+     "alias": null,
+     "meaning": "溶解或涂抹细胞",
+     "n": 4866
+    },
+    {
+     "code": "M",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 2845
+    },
+    {
+     "code": "MBL",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 3801
+    },
+    {
+     "code": "MM",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 2450
+    },
+    {
+     "code": "MO",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 3936
+    },
+    {
+     "code": "MoB",
+     "alias": null,
+     "meaning": "原单核细胞",
+     "n": 2195
+    },
+    {
+     "code": "PM",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 1646
+    },
+    {
+     "code": "PNN",
+     "alias": null,
+     "meaning": "中性粒细胞（分叶范围待核）",
+     "n": 9762
+    },
+    {
+     "code": "SS",
+     "alias": null,
+     "meaning": "塞扎里综合征细胞",
+     "n": 1019
+    },
+    {
+     "code": "Thromb",
+     "alias": null,
+     "meaning": "巨型血小板（范围待核）",
+     "n": 3305
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 143,
+    "cross": 53,
+    "near": 536,
+    "near_cross": 221
+   },
+   "shared": {},
+   "runs": {
+    "Cyto": {
+     "path": "runs/R001/E4/20261217-140604-others/Cyto.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "同图可有多框，按比赛名单恢复划分。先隔离 53 组跨划分完全重复，再隔离 220 对近重复的训练侧共 223 框。全量 23 类，迁移只取共同五类。",
+     "splits": {
+      "test": 22689,
+      "train": 52466
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "框",
+   "usage": "挑战赛 README 称前九名综合得分超过 0.93。该分数不能当单细胞准确率。这是外部报告，未在本地复现。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/cytologia/"
+  },
+  "haemorasis": {
+   "name": "Haemorasis",
+   "path": "/public/home/jjhe/dataset/Haemorasis",
+   "source": [
+    "https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD440"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "大幅 TIFF、病例资料、切块及不同用途附包",
+   "task": "血片形态计量、质量控制、细胞分析及病例研究",
+   "annotations": "原始 353 片按下载记录。既有质控排除 9，另有 344 片分区。normal 正常、MDS 骨髓增生异常综合征、anemia 贫血。P0 形态数值，P1 模型输出，P2 权重，P3 含白细胞分割、10,000 张质量瓦片及 3,367 个红细胞与非红细胞过滤对象。",
+   "geometry": "大图统计为原始记录。衍生 192² 细胞窗及机器定位另列。",
+   "relations": "同片大量视图，不能按瓦片数算病例。",
+   "guard": "P3 的孤立细胞图及过滤类别不是全视野红细胞真值。既有病例质控与划分保持不变。",
+   "summary": "",
+   "sizes": {
+    "n": 353,
+    "top": [
+     [
+      "149504×98304",
+      16
+     ],
+     [
+      "221184×98304",
+      10
+     ],
+     [
+      "190464×98304",
+      8
+     ],
+     [
+      "118784×98304",
+      7
+     ],
+     [
+      "141312×98304",
+      6
+     ],
+     [
+      "172032×98304",
+      6
+     ]
+    ],
+    "w": [
+     45056,
+     92160,
+     149504,
+     206848,
+     237568
+    ],
+    "h": [
+     49152,
+     90112,
+     98304,
+     108544,
+     114688
+    ],
+    "unique": 202,
+    "square": 5
+   },
+   "splits": {
+    "": 353
+   },
+   "classes": [],
+   "segmentation": {
+    "kind": "辅助语义层·定义待核",
+    "targets": "P3 分割训练附件",
+    "encoding": "datasets.zip 有 190 份 truth，三色通道相同。152 张 0/255、24 张 0/1、14 张全 0。",
+    "relationship": "未核清具体核或整细胞边界，不能与其他库先对齐；无可确认实例 ID。",
+    "coverage": "仅限附件，与全片上的预测数据和红细胞过滤任务分开。",
+    "evidence": "若统一以 128 阈值会抹掉 24 张有标图。全零不能擅定为明确负例。待查原生成流程。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {},
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "S-BIAD440 原图按切片追溯。正式使用仍需遵守有效质控和既有留出，353 张并非全部准入。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/haemorasis/"
+  },
+  "hemblip-annotation-csv": {
+   "name": "HemBLIP annotation CSV",
+   "path": "/public/home/jjhe/dataset/hemblip_annotation_csv",
+   "source": [
+    "https://arxiv.org/abs/2601.03915",
+    "https://github.com/julievanlogtestijn-ucl/Vision-Language-Models-for-Leukemia-Detection"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "标注扩展，复用细胞窗",
+   "task": "形态图文对齐、解释和问答",
+   "annotations": "14,659 条文本，7,037 条可按名称关联 Acevedo，7,622 条关联待核。属性模板、生成改写及问答分列。",
+   "geometry": "无独立图像尺寸。下列为可链接母图。",
+   "relations": "已有清点发现生成核形态描述与模板可能冲突。",
+   "guard": "按母图、模板、改写和 QA 整组划分。匿名生成答案不能视为独立专家复核。",
+   "summary": "",
+   "sizes": {
+    "n": 7037,
+    "top": [
+     [
+      "360×363",
+      6874
+     ],
+     [
+      "366×369",
+      163
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     360,
+     360,
+     366
+    ],
+    "h": [
+     363,
+     363,
+     363,
+     363,
+     369
+    ],
+    "unique": 2,
+    "square": 0
+   },
+   "splits": {
+    "train": 5932,
+    "test": 1105
+   },
+   "classes": [
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 832
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 2128
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 841
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 954
+    },
+    {
+     "code": "neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 2282
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 5,
+    "cross": 1,
+    "near": 1,
+    "near_cross": 0
+   },
+   "shared": {
+    "acevedo-pbc": 7032,
+    "wbcatt": 7032,
+    "lzf5411-wbc-detection": 1750,
+    "txl-pbc": 343,
+    "neutrophil-abnormalities-barrera-2024": 28
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "主表区分原描述、改写与问答。按母图分组，同图不同文字不能跨集合。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/hemblip-annotation-csv/"
+  },
+  "hrls": {
+   "name": "HRLS",
+   "path": "/public/home/jjhe/dataset/hrls",
+   "source": [
+    "https://figshare.com/articles/dataset/22680517"
+   ],
+   "license": "Figshare 发布记录标 CC0。",
+   "specimen": "人·外周血",
+   "field": "高分辨率单细胞局部图",
+   "task": "正常及病理血细胞九类识别",
+   "annotations": "九个目录，细分中性粒成熟度，保留淋巴母细胞、原粒及有核红系。",
+   "geometry": "1,200² BMP，图大不等于整视野，未取得上游重采样记录。",
+   "relations": "无独立边界和患者表证据。",
+   "guard": "直接缩小会改变纹理可见性，需记录原图中目标相对大小。",
+   "summary": "",
+   "sizes": {
+    "n": 16027,
+    "top": [
+     [
+      "1200×1200",
+      16027
+     ]
+    ],
+    "w": [
+     1200,
+     1200,
+     1200,
+     1200,
+     1200
+    ],
+    "h": [
+     1200,
+     1200,
+     1200,
+     1200,
+     1200
+    ],
+    "unique": 1,
+    "square": 16027
+   },
+   "splits": {
+    "": 16027
+   },
+   "classes": [
+    {
+     "code": "Basophile",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1023
+    },
+    {
+     "code": "Eosinophile",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 1017
+    },
+    {
+     "code": "Lymphoblast",
+     "alias": null,
+     "meaning": "淋巴母细胞",
+     "n": 2557
+    },
+    {
+     "code": "Lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 3046
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 2040
+    },
+    {
+     "code": "Myeloblast",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 2534
+    },
+    {
+     "code": "Neutrophile Band",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 99
+    },
+    {
+     "code": "Neutrophile Segment",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 3201
+    },
+    {
+     "code": "Normoblast",
+     "alias": null,
+     "meaning": "有核红细胞",
+     "n": 510
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": null,
+    "near": 183,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "HR": {
+     "path": "runs/R001/E1/20261217-135710-shared/HR.json",
+     "roles": [
+      "R001 E1 · 五类互测与重染",
+      "R001 E3 · 来源识别与颜色范围",
+      "R002 E4 · 五类互测、来源与特征统计",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "高分辨率细胞图，直接缩到 224。按母图和近重复分组七三分。原 9 类中仅映射成功的类别进五类迁移。",
+     "splits": {
+      "test": 4808,
+      "train": 11219
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Figshare 包按 Labelled 类别组织，未从文件序号推断患者。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/hrls/"
+  },
+  "krd-wbc": {
+   "name": "KRD-WBC",
+   "path": "/public/home/jjhe/dataset/krd-wbc",
+   "source": [
+    "https://data.mendeley.com/datasets/jzdj6h7gms/2",
+    "https://github.com/marrlab/DinoBloom"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "带周围红细胞的单白细胞目标视野",
+   "task": "白细胞轮廓分割，兼五类形态",
+   "annotations": "图像和掩膜按编号配对，类别 CSV 有 3 处 Imaeg 错拼。伊拉克 Erbil 两实验室。",
+   "geometry": "512²，掩膜为 JPEG，有压缩灰阶。",
+   "relations": "与同为 512² 的 NuClick 构图差异明显。",
+   "guard": "文件名修正只用于配表并保留原文。不能把 JPEG 的每个灰阶作一个实例或类别。",
+   "summary": "",
+   "sizes": {
+    "n": 600,
+    "top": [
+     [
+      "512×512",
+      600
+     ]
+    ],
+    "w": [
+     512,
+     512,
+     512,
+     512,
+     512
+    ],
+    "h": [
+     512,
+     512,
+     512,
+     512,
+     512
+    ],
+    "unique": 1,
+    "square": 600
+   },
+   "splits": {
+    "": 600
+   },
+   "classes": [
+    {
+     "code": "Basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 20
+    },
+    {
+     "code": "Eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 11
+    },
+    {
+     "code": "Lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 230
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 39
+    },
+    {
+     "code": "Neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 300
+    }
+   ],
+   "segmentation": {
+    "kind": "语义·单目标",
+    "targets": "整白细胞",
+    "encoding": "600 张同尺寸 JPEG 掩膜，近黑背景、近白前景。",
+    "relationship": "无亚结构及实例编号。没有单独核。",
+    "coverage": "通常一处中心目标，未建立所有其他目标是否完整标注的保证。",
+    "evidence": "原始勾边人员和复核方式未核。>0 与 ≥128 的前景判断在 157,286,400 像素中相差 532,105 个。旧实验采用后者，不能用非零策略直接替换。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": null,
+    "near": 1,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "KRD": {
+     "path": "runs/R001/E4/20261217-140604-others/KRD.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "整图输入，通常一处白细胞目标，周围可见其他细胞。掩膜首通道大于 127 为前景。修正 3 行 Imaeg 拼写用于配表，分组七三分。",
+     "splits": {
+      "test": 180,
+      "train": 420
+     },
+     "pool": 420
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Mendeley v2 将 600 张 512² 输入与同尺寸真值配对，另给五类 CSV。贡献声明区分真值生成与白细胞判读。原始轮廓是否逐点手画、是否双人复核及官方留出均未核实。DinoBloom 仓库列 601，不能依这个数字补样。",
+   "pixel_filters": [
+    "semantic"
+   ],
+   "local_samples": "runs/_samples/krd-wbc/"
+  },
+  "ku-optofil-pbc": {
+   "name": "KU-Optofil PBC",
+   "path": "/public/home/jjhe/dataset/ku_optofil_pbc",
+   "source": [
+    "https://zenodo.org/records/17333317",
+    "https://www.nature.com/articles/s41597-026-06761-y"
+   ],
+   "license": "Zenodo 元数据标 CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "单细胞中心图，可含血小板团块",
+   "task": "13 类血细胞形态识别，患者隔离评估",
+   "annotations": "两位技术专家标注，分歧仲裁。患者表 31,484 图，276 个患者。4 个未连接图名属于已有内容的副本。",
+   "geometry": "主要 368²，未证实仅裁剪。",
+   "relations": "以 metadata_with_patient_level_splits.csv 为准，路径划分可能不同。",
+   "guard": "杆状核与分叶核、反应性与普通淋巴、巨血小板与聚集分列。",
+   "summary": "",
+   "sizes": {
+    "n": 31488,
+    "top": [
+     [
+      "368×368",
+      31485
+     ],
+     [
+      "254×277",
+      1
+     ],
+     [
+      "159×194",
+      1
+     ],
+     [
+      "376×368",
+      1
+     ]
+    ],
+    "w": [
+     159,
+     368,
+     368,
+     368,
+     376
+    ],
+    "h": [
+     194,
+     368,
+     368,
+     368,
+     368
+    ],
+    "unique": 4,
+    "square": 31485
+   },
+   "splits": {
+    "train": 23057,
+    "test": 5765,
+    "val": 2662,
+    "": 4
+   },
+   "classes": [
+    {
+     "code": "Band Neutrophil",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 199
+    },
+    {
+     "code": "Basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 546
+    },
+    {
+     "code": "Blast",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 816
+    },
+    {
+     "code": "Eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 1862
+    },
+    {
+     "code": "Erythroblast",
+     "alias": null,
+     "meaning": "幼红细胞",
+     "n": 243
+    },
+    {
+     "code": "Giant Platelet",
+     "alias": null,
+     "meaning": "巨型血小板",
+     "n": 2835
+    },
+    {
+     "code": "Lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 5764
+    },
+    {
+     "code": "Metamyelocyte",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 262
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1381
+    },
+    {
+     "code": "Myelocyte",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 98
+    },
+    {
+     "code": "Platelet Cluster",
+     "alias": null,
+     "meaning": "血小板聚集",
+     "n": 188
+    },
+    {
+     "code": "Reactive Lymphocyte",
+     "alias": null,
+     "meaning": "反应性淋巴细胞",
+     "n": 1038
+    },
+    {
+     "code": "Segmented Neutrophil",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 16256
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 5,
+    "cross": 0,
+    "near": 0,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {
+    "KU": {
+     "path": "runs/R001/E2/20261217-124533-rgb/KU.json",
+     "roles": [
+      "R001 E1 · 五类互测与重染",
+      "R001 E3 · 来源识别与颜色范围",
+      "R002 E4 · 五类互测、来源与特征统计",
+      "R001 E2 · 同图变色",
+      "R001 E3 · 色相与灰度",
+      "R002 E4 · 色相与变色",
+      "R002 E4 · 开发验证",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "按 276 名患者的划分表，未补 4 个未匹配图名。分开看 13 类全量与共同五类。",
+     "splits": {
+      "train": 23057,
+      "test": 5765,
+      "val": 2662
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "采用发布者 patient-level 表做重复检查，未按文件夹另建划分。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/ku-optofil-pbc/"
+  },
+  "leukemiaattri": {
+   "name": "LeukemiaAttri",
+   "path": "/public/home/jjhe/dataset/leukemiaattri",
+   "source": [
+    "https://drive.google.com/drive/folders/1J5ld-tK6cewj9wXWUi3rs6UdlHnDBe8U"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "多细胞视野块，11 种设备、倍率和相机组合",
+   "task": "白细胞检测、形态分类和可解释属性预测",
+   "annotations": "COCO 框和属性，部分目录还供文本。七项为细胞大小、核染色质、核形状、核仁、胞质、胞质嗜碱性、胞质空泡。none 单列。",
+   "geometry": "640² 图块，10X、40X、100X 不能仅按图大小比较。",
+   "relations": "重复图名、反向框、同视野不同条件。文件名 AML 急性髓系、ALL 急性淋巴、CLL 慢性淋巴、APML 急性早幼粒、CML 慢性髓系白血病，不能传给每颗细胞。",
+   "guard": "按视野号及可用患者标识。代码 4、字母 l 等保留，不猜阴性。不能用图级疾病标签评框内细胞。",
+   "summary": "计数为读取到的 COCO 标注行，含 none，未去同名重复。七字段按原拼写保留。核染色质字段 nuclear_chromatio 在包中如此拼写。具体原码翻译待字段字典支持。",
+   "sizes": {
+    "n": 25780,
+    "top": [
+     [
+      "640×640",
+      25780
+     ]
+    ],
+    "w": [
+     640,
+     640,
+     640,
+     640,
+     640
+    ],
+    "h": [
+     640,
+     640,
+     640,
+     640,
+     640
+    ],
+    "unique": 1,
+    "square": 25780
+   },
+   "splits": {
+    "test": 7450,
+    "train": 18330
+   },
+   "classes": [
+    {
+     "code": "myelocyte",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 3153
+    },
+    {
+     "code": "neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 13323
+    },
+    {
+     "code": "none",
+     "alias": null,
+     "meaning": "未指定类（不可自行解释为背景）",
+     "n": 25606
+    },
+    {
+     "code": "metamyelocyte",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 1053
+    },
+    {
+     "code": "myeloblast",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 21997
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 2131
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 890
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 3246
+    },
+    {
+     "code": "promonocyte",
+     "alias": null,
+     "meaning": "幼单核细胞",
+     "n": 3520
+    },
+    {
+     "code": "atypical lymphocyte",
+     "alias": null,
+     "meaning": "非典型淋巴细胞",
+     "n": 4219
+    },
+    {
+     "code": "lymphoblast",
+     "alias": null,
+     "meaning": "淋巴母细胞",
+     "n": 17844
+    },
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 184
+    },
+    {
+     "code": "abnormal promyelocyte",
+     "alias": null,
+     "meaning": "异常早幼粒细胞",
+     "n": 2850
+    },
+    {
+     "code": "monoblast",
+     "alias": null,
+     "meaning": "原单核细胞",
+     "n": 4925
+    }
+   ],
+   "segmentation": null,
+   "attributes": {
+    "cell_size": {
+     "meaning": "细胞大小",
+     "values": {
+      "2": 3243,
+      "1": 64331,
+      "4": 25595,
+      "0": 11707,
+      "3": 63,
+      "l": 2
+     }
+    },
+    "nuclear_chromatio": {
+     "meaning": "核染色质",
+     "values": {
+      "1": 32183,
+      "4": 25595,
+      "0": 46893,
+      "2": 270
+     }
+    },
+    "nuclear_shape": {
+     "meaning": "核形",
+     "values": {
+      "1": 74236,
+      "4": 25595,
+      "0": 4586,
+      "2": 524
+     }
+    },
+    "nucleolus": {
+     "meaning": "核仁",
+     "values": {
+      "0": 45506,
+      "4": 25595,
+      "1": 33590,
+      "3": 250
+     }
+    },
+    "cytoplasm": {
+     "meaning": "胞质",
+     "values": {
+      "1": 56329,
+      "4": 25595,
+      "0": 22596,
+      "2": 421
+     }
+    },
+    "cytoplasmic_basophilia": {
+     "meaning": "胞质嗜碱性",
+     "values": {
+      "1": 52211,
+      "4": 25595,
+      "0": 26730,
+      "2": 404,
+      "3": 1
+     }
+    },
+    "cytoplasmic_vacuoles": {
+     "meaning": "胞质空泡",
+     "values": {
+      "0": 73415,
+      "4": 25608,
+      "1": 5901,
+      "3": 17
+     }
+    }
+   },
+   "dedup": {
+    "exact": 5,
+    "cross": 3,
+    "near": 2781,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {
+    "H_100X_C1": {
+     "path": "runs/R001/E3/20261217-135842-crop100/H_100X_C1.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移",
+      "R001 E3 · 设备识别",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。100X 四设备互测并向同设备 40X 迁移。",
+     "splits": {
+      "train": 7927,
+      "test": 2189
+     },
+     "pool": 0
+    },
+    "H_100X_C2": {
+     "path": "runs/R001/E3/20261217-135842-crop100/H_100X_C2.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移",
+      "R001 E3 · 设备识别"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。100X 四设备互测并向同设备 40X 迁移。",
+     "splits": {
+      "train": 8054,
+      "test": 2202
+     },
+     "pool": 0
+    },
+    "L_100X_C1": {
+     "path": "runs/R001/E3/20261217-135842-crop100/L_100X_C1.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移",
+      "R001 E3 · 设备识别"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。100X 四设备互测并向同设备 40X 迁移。",
+     "splits": {
+      "train": 4899,
+      "test": 1520
+     },
+     "pool": 0
+    },
+    "L_100X_C2": {
+     "path": "runs/R001/E3/20261217-135842-crop100/L_100X_C2.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移",
+      "R001 E3 · 设备识别",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。100X 四设备互测并向同设备 40X 迁移。",
+     "splits": {
+      "train": 4724,
+      "test": 1427
+     },
+     "pool": 0
+    },
+    "H_40X_C1": {
+     "path": "runs/R001/E1/20261217-140332-crop40/H_40X_C1.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。40X 只作同设备的测试目标，训练图用于颜色模板。",
+     "splits": {
+      "train": 8388,
+      "test": 2277
+     },
+     "pool": 0
+    },
+    "H_40X_C2": {
+     "path": "runs/R001/E1/20261217-140332-crop40/H_40X_C2.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。40X 只作同设备的测试目标，训练图用于颜色模板。",
+     "splits": {
+      "train": 7998,
+      "test": 2189
+     },
+     "pool": 0
+    },
+    "L_40X_C1": {
+     "path": "runs/R001/E1/20261217-140332-crop40/L_40X_C1.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。40X 只作同设备的测试目标，训练图用于颜色模板。",
+     "splits": {
+      "train": 7346,
+      "test": 2091
+     },
+     "pool": 0
+    },
+    "L_40X_C2": {
+     "path": "runs/R001/E1/20261217-140332-crop40/L_40X_C2.json",
+     "roles": [
+      "R001 E1 · 设备和倍率迁移",
+      "R002 E4 · 原色设备迁移"
+     ],
+     "process": "标注框每边外扩 16 原图像素 → 截到图边 → 双三次缩放到 224²。评估已知位置的分类，未测检出率。",
+     "note": "原图按视野号隔离，框级 14 类含 none。反向端点排序。40X 只作同设备的测试目标，训练图用于颜色模板。",
+     "splits": {
+      "train": 8615,
+      "test": 2347
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "COCO 记录",
+   "usage": "来源条件包含倍率和相机。按发布 train/test 汇总，图名末段是来源标记，不等于每个框的细胞类别。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/leukemiaattri/"
+  },
+  "lisc": {
+   "name": "LISC",
+   "path": "/public/home/jjhe/dataset/lisc",
+   "source": [
+    "http://users.cecs.anu.edu.au/~hrezatofighi/Data/Leukocyte%20Data.htm",
+    "https://github.com/marrlab/DinoBloom"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "本地为第三方单细胞裁图，原研究有视野版",
+   "task": "白细胞识别及原论文的核、胞质分割",
+   "annotations": "本地 Train、Test 五类，另有 Train_Aug 2,006 个增强版本。原作者视野、核与胞质真值没有随这个压缩包到位。",
+   "geometry": "已裁，增强图另列，插值未知。",
+   "relations": "下载名后缀 zip，实际 RAR。",
+   "guard": "不得根据论文任务给本地裁图补一个不存在的分割入口。",
+   "summary": "",
+   "sizes": {
+    "n": 257,
+    "top": [
+     [
+      "160×178",
+      3
+     ],
+     [
+      "176×176",
+      3
+     ],
+     [
+      "167×164",
+      2
+     ],
+     [
+      "138×144",
+      2
+     ],
+     [
+      "178×192",
+      2
+     ],
+     [
+      "150×154",
+      2
+     ]
+    ],
+    "w": [
+     72,
+     114,
+     163,
+     193,
+     265
+    ],
+    "h": [
+     72,
+     116,
+     164,
+     204,
+     270
+    ],
+    "unique": 235,
+    "square": 12
+   },
+   "splits": {
+    "test": 77,
+    "train": 180
+   },
+   "classes": [
+    {
+     "code": "Baso",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 55
+    },
+    {
+     "code": "eosi",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 39
+    },
+    {
+     "code": "lymp",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 59
+    },
+    {
+     "code": "mono",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 48
+    },
+    {
+     "code": "neut",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 56
+    }
+   ],
+   "segmentation": {
+    "kind": "原任务有分割·本地缺失",
+    "targets": "论文有核、胞质说明",
+    "encoding": "当前裁图压缩包无对应原始视野或专家掩膜。",
+    "relationship": "原版重叠关系未知。",
+    "coverage": "本地不得启用。",
+    "evidence": "待从原作者获取，不能拿增强图生成真值。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 13,
+    "near_cross": 4
+   },
+   "shared": {},
+   "runs": {
+    "lisc": {
+     "path": "runs/R002/E1/20261218-020622-pool/train_pool_100k.parquet",
+     "roles": [
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 224²，高度大于 224 用面积插值，其余双三次。",
+     "note": "发布者已经裁好的细胞图，只取训练折。",
+     "splits": {
+      "train": 180
+     },
+     "pool": 180
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[DinoBloom 仓库数据表](https://github.com/marrlab/DinoBloom)列 2,263 张，含增强目录。本页按 180 张训练与 77 张测试核查。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/lisc/"
+  },
+  "llc-2024-v2": {
+   "name": "LLC 2024 v2",
+   "path": "/public/home/jjhe/dataset/llc_2024_v2",
+   "source": [
+    "https://data.mendeley.com/datasets/wydknkk5k2/2",
+    "https://data.mendeley.com/datasets/wydknkk5k2/1"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·骨髓",
+   "field": "从骨髓大图按专家标注裁出的单细胞窗",
+   "task": "淋巴细胞白血病图像分类",
+   "annotations": "发布页称 1,776 幅 5440×3648 骨髓母图，裁成约 17,826 个细胞。原代码 0、1、9999 未取得可复核字典。",
+   "geometry": "提供的是裁窗，5440×3648 是母图尺寸。插值未知。",
+   "relations": "以 Mendeley v2 为准，注意不是外周血。",
+   "guard": "不能把 9999 当正常类、把 0/1 猜成良恶性。按母图或患者分组。",
+   "summary": "",
+   "sizes": {
+    "n": 17826,
+    "top": [
+     [
+      "456×468",
+      14
+     ],
+     [
+      "420×416",
+      13
+     ],
+     [
+      "448×452",
+      13
+     ],
+     [
+      "464×472",
+      13
+     ],
+     [
+      "416×400",
+      13
+     ],
+     [
+      "428×436",
+      12
+     ]
+    ],
+    "w": [
+     116,
+     376,
+     484,
+     633,
+     1166
+    ],
+    "h": [
+     25,
+     366,
+     473,
+     612,
+     1157
+    ],
+    "unique": 11472,
+    "square": 405
+   },
+   "splits": {
+    "test": 3563,
+    "train": 10764,
+    "val": 3499
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "语义待核",
+     "n": 7610
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "语义待核",
+     "n": 6955
+    },
+    {
+     "code": "9999",
+     "alias": null,
+     "meaning": "保留码待核",
+     "n": 3261
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 243,
+    "near_cross": 138
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Mendeley v2 包保留训练、验证、测试。解释医学意义需要原标签字典。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/llc-2024-v2/"
+  },
+  "lzf5411-wbc-detection": {
+   "name": "LZF5411 WBC Detection",
+   "path": "/public/home/jjhe/dataset/lzf5411_wbc_detection",
+   "source": [
+    "https://github.com/LZF5411/dataset",
+    "https://www.sciencedirect.com/science/article/pii/S0262885625002197"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "不同来源局部图和视野混合",
+   "task": "白细胞五类检测",
+   "annotations": "CSV 左上角宽高、XML、TXT 为多种表达。5,166 行，2 行面积非正。",
+   "geometry": "多源汇编，原像素尺度未知。",
+   "relations": "PBC、Raabin、LISC 等重用风险。",
+   "guard": "按原库和母图隔离，坐标与图配对核实之后再裁剪。",
+   "summary": "",
+   "sizes": {
+    "n": 4983,
+    "top": [
+     [
+      "360×363",
+      2447
+     ],
+     [
+      "575×575",
+      1350
+     ],
+     [
+      "720×576",
+      963
+     ],
+     [
+      "366×369",
+      73
+     ],
+     [
+      "488×486",
+      4
+     ],
+     [
+      "488×485",
+      3
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     366,
+     720,
+     720
+    ],
+    "h": [
+     363,
+     363,
+     369,
+     576,
+     576
+    ],
+    "unique": 124,
+    "square": 1358
+   },
+   "splits": {
+    "": 4983
+   },
+   "classes": [
+    {
+     "code": "baso",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1031
+    },
+    {
+     "code": "eosi",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 987
+    },
+    {
+     "code": "lymp",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 1054
+    },
+    {
+     "code": "mono",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1016
+    },
+    {
+     "code": "neut",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 1078
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": null,
+    "near": 8,
+    "near_cross": null
+   },
+   "shared": {
+    "acevedo-pbc": 2519,
+    "wbcatt": 2519,
+    "hemblip-annotation-csv": 1750,
+    "raabin-wbc": 1500,
+    "txl-pbc": 733,
+    "neutrophil-abnormalities-barrera-2024": 8
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "框记录（含问题行）",
+   "usage": "CSV 使用左上角加宽高。汇总按原图，不能把框数当图数。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/lzf5411-wbc-detection/"
+  },
+  "mds-bm": {
+   "name": "MDS-BM",
+   "path": "/public/home/jjhe/dataset/mds_bm",
+   "source": [
+    "https://www.nature.com/articles/s41597-025-06027-z",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12635297/"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·骨髓",
+   "field": "骨髓单细胞小窗，main 和 add",
+   "task": "骨髓增生异常相关形态识别",
+   "annotations": "32 种目录标签。表中另有直径资料。原始类保留，包括不足 5 张的类别。",
+   "geometry": "尺寸可变，未按物理直径统一。",
+   "relations": "main 与 add 采集差异需保留。",
+   "guard": "不把异常发育形态并入对应正常阶段。前两轮的 29 类是实验子集。",
+   "summary": "",
+   "sizes": {
+    "n": 25009,
+    "top": [
+     [
+      "147×147",
+      1411
+     ],
+     [
+      "161×161",
+      1390
+     ],
+     [
+      "155×155",
+      1385
+     ],
+     [
+      "134×134",
+      1334
+     ],
+     [
+      "140×140",
+      1307
+     ],
+     [
+      "176×176",
+      1252
+     ]
+    ],
+    "w": [
+     57,
+     112,
+     169,
+     253,
+     1121
+    ],
+    "h": [
+     57,
+     112,
+     169,
+     253,
+     1121
+    ],
+    "unique": 342,
+    "square": 25009
+   },
+   "splits": {
+    "": 25009
+   },
+   "classes": [
+    {
+     "code": "Band neutrophil",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 2243
+    },
+    {
+     "code": "Dysplastic erythroblast",
+     "alias": null,
+     "meaning": "发育异常幼红细胞",
+     "n": 464
+    },
+    {
+     "code": "Dysplastic granulocyte",
+     "alias": null,
+     "meaning": "发育异常粒细胞",
+     "n": 200
+    },
+    {
+     "code": "Early erythroblast",
+     "alias": null,
+     "meaning": "早幼红细胞",
+     "n": 786
+    },
+    {
+     "code": "Eosinophilic metamyelocyte",
+     "alias": null,
+     "meaning": "嗜酸晚幼粒细胞",
+     "n": 156
+    },
+    {
+     "code": "Intermediate erythroblast",
+     "alias": null,
+     "meaning": "中幼红细胞",
+     "n": 2310
+    },
+    {
+     "code": "Late erythroblast",
+     "alias": null,
+     "meaning": "晚幼红细胞",
+     "n": 3767
+    },
+    {
+     "code": "Mature lymphocyte",
+     "alias": null,
+     "meaning": "成熟淋巴细胞",
+     "n": 4112
+    },
+    {
+     "code": "Megakaryocyte",
+     "alias": null,
+     "meaning": "巨核细胞",
+     "n": 16
+    },
+    {
+     "code": "Mitosis",
+     "alias": null,
+     "meaning": "有丝分裂象",
+     "n": 130
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 787
+    },
+    {
+     "code": "Myeloblast",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 1192
+    },
+    {
+     "code": "Neutrophilic metamyelocyte",
+     "alias": null,
+     "meaning": "中性晚幼粒细胞",
+     "n": 1347
+    },
+    {
+     "code": "Neutrophilic myelocyte",
+     "alias": null,
+     "meaning": "中性中幼粒细胞",
+     "n": 873
+    },
+    {
+     "code": "Plasma cell",
+     "alias": null,
+     "meaning": "浆细胞",
+     "n": 239
+    },
+    {
+     "code": "Proerythroblast",
+     "alias": null,
+     "meaning": "原红细胞",
+     "n": 50
+    },
+    {
+     "code": "Promyelocyte",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 472
+    },
+    {
+     "code": "Segmented basophil",
+     "alias": null,
+     "meaning": "分叶核嗜碱性粒细胞",
+     "n": 90
+    },
+    {
+     "code": "Segmented eosinophil",
+     "alias": null,
+     "meaning": "分叶核嗜酸性粒细胞",
+     "n": 100
+    },
+    {
+     "code": "Segmented neutrophil",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 1803
+    },
+    {
+     "code": "Small megakaryocyte",
+     "alias": null,
+     "meaning": "小型巨核细胞",
+     "n": 294
+    },
+    {
+     "code": "Smudge cell",
+     "alias": null,
+     "meaning": "涂抹或破碎细胞",
+     "n": 3127
+    },
+    {
+     "code": "Band eosinophil",
+     "alias": null,
+     "meaning": "杆状核嗜酸性粒细胞",
+     "n": 59
+    },
+    {
+     "code": "Blast, NOC",
+     "alias": null,
+     "meaning": "未另分类原始细胞",
+     "n": 22
+    },
+    {
+     "code": "Dysplastic megakaryocyte",
+     "alias": null,
+     "meaning": "发育异常巨核细胞",
+     "n": 1
+    },
+    {
+     "code": "Eosinophilic myelocyte",
+     "alias": null,
+     "meaning": "嗜酸中幼粒细胞",
+     "n": 45
+    },
+    {
+     "code": "Histiocyte",
+     "alias": null,
+     "meaning": "组织细胞",
+     "n": 3
+    },
+    {
+     "code": "Megaloblastic late erythroblast",
+     "alias": null,
+     "meaning": "巨幼样晚幼红细胞",
+     "n": 4
+    },
+    {
+     "code": "Micromegakaryocyte",
+     "alias": null,
+     "meaning": "微小巨核细胞",
+     "n": 210
+    },
+    {
+     "code": "Monoblast",
+     "alias": null,
+     "meaning": "原单核细胞",
+     "n": 19
+    },
+    {
+     "code": "Promonocyte",
+     "alias": null,
+     "meaning": "幼单核细胞",
+     "n": 33
+    },
+    {
+     "code": "Unclassified cell",
+     "alias": null,
+     "meaning": "未分类细胞",
+     "n": 55
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 5448,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "MDS": {
+     "path": "runs/R001/E4/20261217-140604-others/MDS.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "骨髓细胞图。原 32 类，排除每类少于 5 张的 3 类共 8 张，余 29 类按母图和近重复分组七三分。与 BMC 只比共同五类。",
+     "splits": {
+      "test": 7500,
+      "train": 17501
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "发布的 info_main 和 info_add 分别记录采集信息，两个来源目录不能假定为独立测试集。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/mds-bm/"
+  },
+  "mll23": {
+   "name": "MLL23",
+   "path": "/public/home/jjhe/dataset/mll23",
+   "source": [
+    "https://zenodo.org/records/14277609",
+    "https://arxiv.org/pdf/2404.05022"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "单细胞窗",
+   "task": "多实验室白细胞形态识别和泛化",
+   "annotations": "五位专家池中一位逐图分类。采集 41,906 张后发布方去掉 285 重复，公开 41,621 张。",
+   "geometry": "288²，是否插值未核。",
+   "relations": "可能存在同细胞不同焦点或裁法。",
+   "guard": "肿瘤性、反应性、大颗粒淋巴和常规淋巴分开。涂抹细胞不是完整形态。",
+   "summary": "",
+   "sizes": {
+    "n": 41621,
+    "top": [
+     [
+      "288×288",
+      41621
+     ]
+    ],
+    "w": [
+     288,
+     288,
+     288,
+     288,
+     288
+    ],
+    "h": [
+     288,
+     288,
+     288,
+     288,
+     288
+    ],
+    "unique": 1,
+    "square": 41621
+   },
+   "splits": {
+    "": 41621
+   },
+   "classes": [
+    {
+     "code": "smudge_cell",
+     "alias": null,
+     "meaning": "涂抹或破碎细胞",
+     "n": 988
+    },
+    {
+     "code": "myelocyte",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 747
+    },
+    {
+     "code": "promyelocyte_atypical",
+     "alias": null,
+     "meaning": "非典型早幼粒细胞",
+     "n": 2033
+    },
+    {
+     "code": "normoblast",
+     "alias": null,
+     "meaning": "有核红细胞",
+     "n": 2071
+    },
+    {
+     "code": "lymphocyte_reactive",
+     "alias": null,
+     "meaning": "反应性淋巴细胞",
+     "n": 33
+    },
+    {
+     "code": "hairy_cell",
+     "alias": null,
+     "meaning": "毛细胞",
+     "n": 3265
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 5532
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 2448
+    },
+    {
+     "code": "lymphocyte_large_granular",
+     "alias": null,
+     "meaning": "大颗粒淋巴细胞",
+     "n": 1849
+    },
+    {
+     "code": "promyelocyte",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 745
+    },
+    {
+     "code": "plasma_cell",
+     "alias": null,
+     "meaning": "浆细胞",
+     "n": 1658
+    },
+    {
+     "code": "lymphocyte_neoplastic",
+     "alias": null,
+     "meaning": "肿瘤性淋巴细胞",
+     "n": 180
+    },
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 616
+    },
+    {
+     "code": "metamyelocyte",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 483
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 2510
+    },
+    {
+     "code": "myeloblast",
+     "alias": null,
+     "meaning": "原粒细胞",
+     "n": 8606
+    },
+    {
+     "code": "neutrophil_segmented",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 7170
+    },
+    {
+     "code": "neutrophil_band",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 687
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 427,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "MLL": {
+     "path": "runs/R001/E1/20261217-135710-shared/MLL.json",
+     "roles": [
+      "R001 E1 · 五类互测与重染",
+      "R001 E3 · 来源识别与颜色范围",
+      "R002 E4 · 五类互测、来源与特征统计",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "外周血细胞图，按母图和近重复分组八二分。18 类全量与共同五类分开。",
+     "splits": {
+      "test": 8324,
+      "train": 33297
+     },
+     "pool": 14000
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Zenodo 发布按形态组织。[DinoBloom 原文](https://arxiv.org/pdf/2404.05022) 文中 LA 只给出约数，不能据此认定逐图相同。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/mll23/"
+  },
+  "multi-focus-wbc": {
+   "name": "Multi-focus WBC",
+   "path": "/public/home/jjhe/dataset/multi_focus_wbc",
+   "source": [
+    "https://www.nature.com/articles/s41597-024-03938-1",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11464576/"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "同一目标的多焦平面细胞窗",
+   "task": "白细胞多焦分类与焦面选择",
+   "annotations": "labels.csv 含类别和窗内目标位置 rel_x、rel_y、cell_roi_w、cell_roi_h，另有载玻片、验证及血常规信息。主集与验证类别粒度不同。",
+   "geometry": "多为 200²，焦面重复保留。",
+   "relations": "349,570 是图像视图数，不是独立细胞。",
+   "guard": "按玻片和细胞堆栈分组。不能拆焦面。验证的 neutrophil 未分成熟度。",
+   "summary": "",
+   "sizes": {
+    "n": 349570,
+    "top": [
+     [
+      "200×200",
+      348190
+     ],
+     [
+      "136×200",
+      90
+     ],
+     [
+      "168×200",
+      80
+     ],
+     [
+      "190×200",
+      80
+     ],
+     [
+      "178×200",
+      70
+     ],
+     [
+      "132×200",
+      70
+     ]
+    ],
+    "w": [
+     64,
+     200,
+     200,
+     200,
+     200
+    ],
+    "h": [
+     200,
+     200,
+     200,
+     200,
+     200
+    ],
+    "unique": 37,
+    "square": 348190
+   },
+   "splits": {
+    "main": 257730,
+    "val": 91840
+   },
+   "classes": [
+    {
+     "code": "seg_neutrophil",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 85460
+    },
+    {
+     "code": "agg_plt",
+     "alias": null,
+     "meaning": "血小板聚集",
+     "n": 4040
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 14970
+    },
+    {
+     "code": "immature_wbc",
+     "alias": null,
+     "meaning": "未成熟白细胞",
+     "n": 35190
+    },
+    {
+     "code": "myelocyte",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 10870
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 16740
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 67030
+    },
+    {
+     "code": "smudge",
+     "alias": null,
+     "meaning": "涂抹或破碎细胞",
+     "n": 7820
+    },
+    {
+     "code": "band_neutrophil",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 11060
+    },
+    {
+     "code": "abnormal_lymphocyte",
+     "alias": null,
+     "meaning": "异常淋巴细胞",
+     "n": 10450
+    },
+    {
+     "code": "g_plt",
+     "alias": null,
+     "meaning": "巨型血小板",
+     "n": 740
+    },
+    {
+     "code": "blast",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 18620
+    },
+    {
+     "code": "artifact",
+     "alias": null,
+     "meaning": "伪影",
+     "n": 3490
+    },
+    {
+     "code": "n_rbc",
+     "alias": null,
+     "meaning": "有核红细胞",
+     "n": 1430
+    },
+    {
+     "code": "metamyelocyte",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 5060
+    },
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1950
+    },
+    {
+     "code": "promyelocyte",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 240
+    },
+    {
+     "code": "unk_wbc",
+     "alias": null,
+     "meaning": "未知白细胞",
+     "n": 30
+    },
+    {
+     "code": "neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞未细分",
+     "n": 41610
+    },
+    {
+     "code": "other",
+     "alias": null,
+     "meaning": "其他",
+     "n": 12770
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 3,
+    "cross": 0,
+    "near": 506117,
+    "near_cross": 22172
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "焦面视图",
+   "usage": "按组统计，保留主目录与 validation 的命名。样图框来自相对坐标与宽高。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/multi-focus-wbc/"
+  },
+  "neutrophil-abnormalities-barrera-2024": {
+   "name": "Neutrophil Abnormalities Barrera 2024",
+   "path": "/public/home/jjhe/dataset/neutrophil_abnormalities_barrera_2024",
+   "source": [
+    "https://data.mendeley.com/datasets/rh3jw43hjs/1",
+    "https://doi.org/10.1016/j.compbiomed.2024.108691"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "中性粒细胞局部图",
+   "task": "中性粒胞质异常识别",
+   "annotations": "七种图级表型。标签指整个目标的表现，没有独立包涵体轮廓。",
+   "geometry": "现成小窗，缩放历史不明。",
+   "relations": "与 Acevedo 有相同像素。",
+   "guard": "七类是中性粒内部表型，不等于白细胞七个谱系。正常不等于其他患者健康。",
+   "summary": "",
+   "sizes": {
+    "n": 5605,
+    "top": [
+     [
+      "360×363",
+      5578
+     ],
+     [
+      "360×360",
+      27
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     360,
+     360,
+     360
+    ],
+    "h": [
+     360,
+     363,
+     363,
+     363,
+     363
+    ],
+    "unique": 2,
+    "square": 27
+   },
+   "splits": {
+    "": 5605
+   },
+   "classes": [
+    {
+     "code": "BAC",
+     "alias": null,
+     "meaning": "吞噬细菌",
+     "n": 73
+    },
+    {
+     "code": "CRY",
+     "alias": null,
+     "meaning": "冷球蛋白",
+     "n": 191
+    },
+    {
+     "code": "DB",
+     "alias": null,
+     "meaning": "杜勒小体",
+     "n": 139
+    },
+    {
+     "code": "GBI",
+     "alias": null,
+     "meaning": "蓝绿色包涵体",
+     "n": 42
+    },
+    {
+     "code": "HJBLI",
+     "alias": null,
+     "meaning": "类豪厄尔–乔利小体包涵体",
+     "n": 71
+    },
+    {
+     "code": "HYP",
+     "alias": null,
+     "meaning": "颗粒减少",
+     "n": 494
+    },
+    {
+     "code": "NEU",
+     "alias": null,
+     "meaning": "正常中性粒细胞",
+     "n": 4595
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 20,
+    "cross": null,
+    "near": 13,
+    "near_cross": null
+   },
+   "shared": {
+    "acevedo-pbc": 33,
+    "wbcatt": 33,
+    "hemblip-annotation-csv": 28,
+    "lzf5411-wbc-detection": 8,
+    "txl-pbc": 2
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "按发布包的原类别汇总，目录码含义以作者字典为准。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/neutrophil-abnormalities-barrera-2024/"
+  },
+  "nuclick-wbc": {
+   "name": "NuClick-WBC",
+   "path": "/public/home/jjhe/dataset/nuclick-wbc",
+   "source": [
+    "https://github.com/navidstuv/NuClick",
+    "https://arxiv.org/abs/2005.14511",
+    "https://github.com/marrlab/DinoBloom"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血来源，合成布局",
+   "field": "将独立白细胞放入红细胞背景形成的多目标图块",
+   "task": "交互式白细胞实例分割",
+   "annotations": "论文以人工分割的约 11,000 个不接触白细胞为素材，来自外周血扫描，模拟密集骨髓外观。非真实骨髓视野。",
+   "geometry": "合成到 512²，素材存在变形与缩放。",
+   "relations": "训练 1,220 图、1,213 mask，验证 250 对。7 个未配对图名不能当阴性。",
+   "guard": "检查素材细胞重复，不能仅按合成图哈希宣称独立。不同编号不代表不同亚型。",
+   "summary": "",
+   "sizes": {
+    "n": 1470,
+    "top": [
+     [
+      "512×512",
+      1470
+     ]
+    ],
+    "w": [
+     512,
+     512,
+     512,
+     512,
+     512
+    ],
+    "h": [
+     512,
+     512,
+     512,
+     512,
+     512
+    ],
+    "unique": 1,
+    "square": 1470
+   },
+   "splits": {
+    "train": 1220,
+    "val": 250
+   },
+   "classes": [],
+   "segmentation": {
+    "kind": "实例·单张编号图",
+    "targets": "合成的整白细胞",
+    "encoding": "原 PNG 中 0 为背景，图内每个不同正整数是一个实例。1,463 对，逐图去掉 0 后有 2–12 个不同编号，共 10,622 个图内实例。",
+    "relationship": "无核或胞质子层。不同 ID 代表不同目标，即使接触仍可分。单层像素不能同时存两个 ID，不能据此获得遮挡下完整形状。",
+    "coverage": "只含合成保留的目标，画面中红细胞作背景。不能把点击点当核掩膜，不能把实例 ID 当形态类别。",
+    "evidence": "人工分割的素材经合成。论文设计数量不等于文件中裁后可见 ID 数。R001/R002 取大于 0 后已失去实例边界。",
+    "instance_status": "独立实例"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 7,
+    "cross": 0,
+    "near": 0,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {
+    "Nu": {
+     "path": "runs/R001/E4/20261217-140604-others/Nu.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "整块输入，可能有多枚及截断白细胞。只用有同名掩膜的图，7 张未配对不计。原验证集当测试集。掩膜首通道大于 0 全并为前景，未按点击选单个目标。",
+     "splits": {
+      "train": 1213,
+      "test": 250
+     },
+     "pool": 1213
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "NuClick 原论文将人工分割的白细胞变形、缩放并合成接触场景，输入目标内部点击提示，表 III 对 WBC 报 AJI 0.954、Dice 0.983、PQ 0.958。AJI 和 PQ 依赖对象匹配。论文的交互式实例分割与我们无点击的全图二值任务不可直接比。",
+   "pixel_filters": [
+    "instance"
+   ],
+   "local_samples": "runs/_samples/nuclick-wbc/"
+  },
+  "pcmmd": {
+   "name": "PCMMD",
+   "path": "/public/home/jjhe/dataset/pcmmd",
+   "source": [
+    "https://data.mendeley.com/datasets/3v2nrxpr9s/1",
+    "https://github.com/LabIA-UFBA/MMDB",
+    "https://doi.org/10.1038/s41597-025-04459-1"
+   ],
+   "license": "MMDB 仓库随包 LICENSE 为 CC BY 4.0。",
+   "specimen": "人·骨髓，Wright–Giemsa",
+   "field": "单细胞分割窗、患者视野、训练导出视野并存",
+   "task": "多发性骨髓瘤浆细胞检测与分割",
+   "annotations": "分割图 3,546 张，检测分支 856 图，其中 512 训练导出、344 患者分支。另有诊断和折表资料。",
+   "geometry": "原始局部窗尺寸多样，视野导出版需另核几何。",
+   "relations": "作者描述的三套资料可能对应同一批细胞。",
+   "guard": "按患者、原视野、细胞及去背景副本完整归组。非浆细胞不是所有其他白细胞的穷尽标注。",
+   "summary": "",
+   "sizes": {
+    "n": 4402,
+    "top": [
+     [
+      "3000×4000",
+      350
+     ],
+     [
+      "3456×4608",
+      221
+     ],
+     [
+      "1800×4000",
+      162
+     ],
+     [
+      "2592×1944",
+      60
+     ],
+     [
+      "4608×3456",
+      25
+     ],
+     [
+      "4032×3024",
+      23
+     ]
+    ],
+    "w": [
+     39,
+     128,
+     223,
+     3000,
+     4608
+    ],
+    "h": [
+     33,
+     127,
+     217,
+     4000,
+     4608
+    ],
+    "unique": 3241,
+    "square": 77
+   },
+   "splits": {
+    "": 3890,
+    "train": 512
+   },
+   "classes": [
+    {
+     "code": "plasma cells",
+     "alias": null,
+     "meaning": "浆细胞",
+     "n": 1615
+    },
+    {
+     "code": "non-plasma cells",
+     "alias": null,
+     "meaning": "非浆细胞",
+     "n": 1931
+    }
+   ],
+   "segmentation": {
+    "kind": "对象多边形·局部窗",
+    "targets": "浆细胞与非浆细胞",
+    "encoding": "segmentation 分支有 3,546 图、3,540 JSON。shapes 内 polygon，plasma_cell 1,601 个，non_plasma_cell 1,926 个。",
+    "relationship": "可按一条 shape 保存独立几何对象；没有可确认的核与胞质层。多 shape 可能是不同对象或同一目标碎片，不能擅作穷尽实例数。",
+    "coverage": "3,507 份单轮廓、7 份两条、2 份三条，24 份空文件指空 shapes；六张缺文件。原始视野另有目标框，不能把局部多边形当全视野真值。",
+    "evidence": "专家参与，逐边界复核未知。检测和分割分支分母不同。需区分缺失、空、正常单轮廓和多轮廓。",
+    "instance_status": "可保留各轮廓，完整实例定义未知"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 38,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {
+    "检测": {
+     "3000x4000": 350,
+     "3456x4608": 221,
+     "1800x4000": 162,
+     "2592x1944": 60,
+     "4608x3456": 25,
+     "4032x3024": 23,
+     "3264x2448": 11,
+     "1952x2604": 1,
+     "2569x3019": 1,
+     "1078x1439": 1,
+     "1591x2073": 1
+    },
+    "分割": {
+     "183x184": 4,
+     "178x174": 4,
+     "212x194": 4,
+     "200x194": 4,
+     "190x193": 4,
+     "165x153": 3,
+     "202x191": 3,
+     "153x142": 3,
+     "202x185": 3,
+     "190x185": 3,
+     "336x336": 3,
+     "52x50": 3,
+     "46x46": 3,
+     "52x55": 3,
+     "51x42": 3,
+     "47x45": 3,
+     "50x51": 3,
+     "208x186": 3,
+     "198x186": 3,
+     "122x113": 3,
+     "148x151": 3,
+     "170x189": 3,
+     "152x154": 3,
+     "221x197": 3,
+     "172x183": 3,
+     "208x213": 3,
+     "228x243": 3,
+     "223x211": 3,
+     "137x143": 2,
+     "127x120": 2,
+     "143x141": 2,
+     "134x146": 2,
+     "150x180": 2,
+     "171x182": 2,
+     "132x136": 2,
+     "150x123": 2,
+     "158x177": 2,
+     "179x204": 2,
+     "180x169": 2,
+     "141x149": 2
+    }
+   },
+   "label_unit": "分割目录图像",
+   "usage": "原论文用 AnyLabeling 制作分割补充数据，检测及识别采用五折，报告平均 F1 78%，评价的是框和类别。论文去背景分支称 1,613 浆细胞、1,927 非浆细胞，Mendeley 说明称 1,615 和 1,931。实测 shape 数另列，三种计量不互换。",
+   "pixel_filters": [
+    "polygon"
+   ],
+   "local_samples": "runs/_samples/pcmmd/"
+  },
+  "raabin-leukemia": {
+   "name": "Raabin Leukemia",
+   "path": "/public/home/jjhe/dataset/raabin-leukemia",
+   "source": [
+    "https://raabindata.com/",
+    "https://github.com/marrlab/DinoBloom"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "白血病多细胞显微视野",
+   "task": "白血病病种识别",
+   "annotations": "50 个内包，四种病种、九个叶目录。分组是疾病来源，不是逐个细胞标签。",
+   "geometry": "大幅彩色视野。缩放未知。",
+   "relations": "与同发布方 Raabin-WBC 区分，包数不代表病例数。",
+   "guard": "需要定位信息才能作目标级任务。不能把视野里每颗细胞都叫白血病细胞。",
+   "summary": "",
+   "sizes": {
+    "n": 12549,
+    "top": [
+     [
+      "4160×3120",
+      12547
+     ],
+     [
+      "4160×2340",
+      2
+     ]
+    ],
+    "w": [
+     4160,
+     4160,
+     4160,
+     4160,
+     4160
+    ],
+    "h": [
+     2340,
+     3120,
+     3120,
+     3120,
+     3120
+    ],
+    "unique": 2,
+    "square": 0
+   },
+   "splits": {
+    "": 12549
+   },
+   "classes": [
+    {
+     "code": "ALL",
+     "alias": null,
+     "meaning": "急性淋巴细胞白血病",
+     "n": 3970
+    },
+    {
+     "code": "AML",
+     "alias": null,
+     "meaning": "急性髓系白血病",
+     "n": 3659
+    },
+    {
+     "code": "CLL",
+     "alias": null,
+     "meaning": "慢性淋巴细胞白血病",
+     "n": 3296
+    },
+    {
+     "code": "CML",
+     "alias": null,
+     "meaning": "慢性髓系白血病",
+     "n": 1624
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 2411,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "raabin-leukemia": {
+     "path": "runs/R002/E1/20261218-020622-pool/train_pool_100k.parquet",
+     "roles": [
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 224²，高度大于 224 用面积插值，其余双三次。",
+     "note": "按四种疾病来源分层抽取显微视野，整图使用。与 Raabin-WBC 分开记账。",
+     "splits": {
+      "train": 3245
+     },
+     "pool": 3245
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[DinoBloom 仓库数据表](https://github.com/marrlab/DinoBloom)资源表未给出图数。本页逐个读取嵌套包。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/raabin-leukemia/"
+  },
+  "raabin-wbc": {
+   "name": "Raabin-WBC",
+   "path": "/public/home/jjhe/dataset/raabin-wbc",
+   "source": [
+    "https://raabindata.com/",
+    "https://doi.org/10.1038/s41598-021-04426-x",
+    "https://arxiv.org/pdf/2404.05022",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653411/"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "双显微镜原视野、专家双标裁图和局部分割子集并存",
+   "task": "白细胞定位、五类分类、核和胞质分割",
+   "annotations": "原视野 JSON 有坐标、Film ID、两份可缺失或不一致的标签。五类属于裁图分支。分割另看 BMP。",
+   "geometry": "20,936 张原视野与 16,633 张裁图。约 575 的窗口是上下文，不保证紧框。",
+   "relations": "整幅图、裁图和 BMP 可能对应同一目标，不能相加计队列。",
+   "guard": "按血片及原图分组。训练、TestA、TestB 分开。TestB 只有两类。",
+   "summary": "视野 Label1/Label2 除五类外还有大淋巴、小淋巴、破裂、伪影、未知、空值等。五类目录的计数只针对发布裁图，不代表视野的框频数。",
+   "sizes": {
+    "n": 37569,
+    "top": [
+     [
+      "5312×2988",
+      17768
+     ],
+     [
+      "575×575",
+      14514
+     ],
+     [
+      "4160×3120",
+      3167
+     ],
+     [
+      "487×487",
+      47
+     ],
+     [
+      "485×486",
+      41
+     ],
+     [
+      "486×487",
+      38
+     ]
+    ],
+    "w": [
+     466,
+     575,
+     4160,
+     5312,
+     5312
+    ],
+    "h": [
+     466,
+     575,
+     2988,
+     2988,
+     5312
+    ],
+    "unique": 509,
+    "square": 14717
+   },
+   "splits": {
+    "": 20936,
+    "train": 10175,
+    "testa": 4339,
+    "testb": 2119
+   },
+   "classes": [
+    {
+     "code": "Basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 301
+    },
+    {
+     "code": "Eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 1066
+    },
+    {
+     "code": "Lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 3609
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 795
+    },
+    {
+     "code": "Neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 10862
+    }
+   ],
+   "segmentation": {
+    "kind": "语义·分支依细胞类型而异",
+    "targets": "白细胞核和胞质子集",
+    "encoding": "GroundTruths_bmpformat 中 1,145 张 BMP。0 背景，100 核，255 胞质的规则仅对含完整结构者使用。",
+    "relationship": "专家用光笔画整细胞，减去 Easy-GT 辅助生成的核得到胞质。导出的 927 张三值图中核和胞质互斥，整细胞取 {100,255}。另 218 张 0/255 对应论文的嗜碱性粒细胞整细胞标注，不提供核质分界。",
+    "coverage": "作者在 1,145 个选定裁窗中列淋巴、单核、中性粒各 242，嗜酸 201，嗜碱 218。颗粒遮住核边界是作者仅为嗜碱标整细胞的原因。总数与灰阶组对应，未逐张复核细胞类型。不是全部视野。",
+    "evidence": "依据原论文图 9、10 附近说明及 BMP 实测。R001/R002 的 RG 只取三值图，训练 739、测试 188，与分类同名分别 738、184。旧二值任务沿用同一子集，也不含这 218 张。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 22932,
+    "near_cross": 3
+   },
+   "shared": {
+    "lzf5411-wbc-detection": 1500,
+    "txl-pbc": 500
+   },
+   "runs": {
+    "RG": {
+     "path": "runs/R001/E2/20261217-124533-rgb/RG.json",
+     "roles": [
+      "R001 E2 · 同图变色",
+      "R001 E1 · 三类互测与重染",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "单细胞 BMP。仅保留有核标注的图，100 为核，255 为胞质。按原包训练和测试。与 Ra 分类训练、TestA 分别有 738/739、184/188 个同名文件（忽略扩展名），两侧不可视作独立证据。",
+     "splits": {
+      "train": 739,
+      "test": 188
+     },
+     "pool": 0
+    },
+    "Ra": {
+     "path": "runs/R001/E1/20261217-135710-shared/Ra.json",
+     "roles": [
+      "R001 E1 · 五类互测与重染",
+      "R001 E3 · 来源识别与颜色范围",
+      "R002 E4 · 五类互测、来源与特征统计",
+      "R001 E2 / R002 E4 · 提供重染模板",
+      "R001 E1 / E4、R002 E4 · 两类设备专项",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "发布方的双标裁图。训练隔离 3 张，主测 TestA，TestB 仅淋巴和中性粒。未用原始视野直接分类。与 RG 共享大量文件名。颜色模板另用未隔离的 10,175 张 Train。",
+     "splits": {
+      "train": 10172,
+      "test": 4339,
+      "testb": 2119
+     },
+     "pool": 10172
+    }
+   },
+   "branch_sizes": {
+    "视野": {
+     "5312x2988": 17768,
+     "4160x3120": 3167,
+     "2988x5312": 1
+    },
+    "已裁": {
+     "575x575": 14514,
+     "487x487": 47,
+     "485x486": 41,
+     "486x487": 38,
+     "488x487": 37,
+     "486x486": 36,
+     "486x488": 34,
+     "487x486": 34,
+     "485x487": 34,
+     "488x485": 32,
+     "488x488": 31,
+     "487x488": 27,
+     "489x488": 24,
+     "488x489": 24,
+     "485x488": 24,
+     "488x486": 23,
+     "489x486": 21,
+     "487x485": 21,
+     "489x489": 20,
+     "489x487": 20,
+     "486x489": 19,
+     "489x485": 19,
+     "485x485": 19,
+     "487x490": 19,
+     "485x489": 19,
+     "484x485": 19,
+     "485x484": 18,
+     "486x485": 17,
+     "484x489": 16,
+     "487x489": 16,
+     "486x490": 16,
+     "484x486": 16,
+     "487x484": 15,
+     "484x487": 15,
+     "490x488": 14,
+     "483x488": 14,
+     "485x490": 14,
+     "489x490": 13,
+     "486x483": 13,
+     "489x491": 12
+    }
+   },
+   "label_unit": "裁图",
+   "usage": "原论文把同设备条件 Test-A 和换设备 Test-B 分开，Test-B 只含双标淋巴与中性粒。GAAD-U-Net 附录表 A2 用 800/112/233 共 1,145 个裁窗缩至 224²。该总数包含仅有整细胞真值的数量，未核清该文如何处理嗜碱性粒细胞的缺失核层。不能当作 RG 的同分母三类基线。",
+   "pixel_filters": [
+    "semantic"
+   ],
+   "local_samples": "runs/_samples/raabin-wbc/"
+  },
+  "rv-pbs": {
+   "name": "RV-PBS",
+   "path": "/public/home/jjhe/dataset/rv-pbs",
+   "source": [
+    "https://figshare.com/articles/dataset/23804523/2"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血",
+   "field": "单细胞分类图与多细胞混合视野，另有派生图",
+   "task": "白细胞实例分割迁移与分类研究",
+   "annotations": "主分支 752 个目标窗、10 类。另有 150 张混合图、PBC 复包、tight crop、去背景、增强及预测渲染。",
+   "geometry": "上游有裁切、去背景和增强分支，不能混作相机原片。",
+   "relations": "PBC 派生同源。",
+   "guard": "UNSEEN_MIXED 的分数或渲染不能当人工实例真值。需按母图分离。",
+   "summary": "",
+   "sizes": {
+    "n": 902,
+    "top": [
+     [
+      "4032×3024",
+      150
+     ],
+     [
+      "830×805",
+      2
+     ],
+     [
+      "820×820",
+      2
+     ],
+     [
+      "801×727",
+      1
+     ],
+     [
+      "880×787",
+      1
+     ],
+     [
+      "866×829",
+      1
+     ]
+    ],
+    "w": [
+     376,
+     730,
+     904,
+     4032,
+     4032
+    ],
+    "h": [
+     470,
+     711,
+     889,
+     3024,
+     3024
+    ],
+    "unique": 751,
+    "square": 15
+   },
+   "splits": {
+    "": 902
+   },
+   "classes": [
+    {
+     "code": "band",
+     "alias": null,
+     "meaning": "杆状核细胞",
+     "n": 63
+    },
+    {
+     "code": "lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 62
+    },
+    {
+     "code": "metamyelocyte",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 32
+    },
+    {
+     "code": "blast",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 153
+    },
+    {
+     "code": "eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 93
+    },
+    {
+     "code": "monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 54
+    },
+    {
+     "code": "myelocyte",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 95
+    },
+    {
+     "code": "basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 28
+    },
+    {
+     "code": "promyelocyte",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 56
+    },
+    {
+     "code": "neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 116
+    }
+   ],
+   "segmentation": {
+    "kind": "派生预测",
+    "targets": "检测结果和去背景外观",
+    "encoding": "本地有渲染、score、tight crop 等。",
+    "relationship": "未确认独立人工可解析实例边界。",
+    "coverage": "不可把去背景图自动认作全场标签。",
+    "evidence": "需核查具体原作者监督文件，再决定是否有可复用分割层。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 5,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Figshare 多包发布，按来源和任务分开，不能将 PBC 的另一个副本当作外测。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/rv-pbs/"
+  },
+  "segpc-2021": {
+   "name": "SegPC 2021",
+   "path": "/public/home/jjhe/dataset/segpc_2021",
+   "source": [
+    "https://www.kaggle.com/datasets/sbilab/segpc2021dataset",
+    "https://sbilab.iiitd.edu.in/resources.html",
+    "https://doi.org/10.21227/7np1-2q42",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8774909/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653411/"
+   ],
+   "license": "CC BY-NC-SA 4.0（Kaggle 页面）。",
+   "specimen": "人·骨髓抽吸涂片，Jenner–Giemsa",
+   "field": "多细胞视野，每个目标配独立文件",
+   "task": "多发性骨髓瘤浆细胞实例分割挑战",
+   "annotations": "298 训练、200 验证、277 测试视野。只给感兴趣的浆细胞标注。",
+   "geometry": "上游做了染色标准化。2040×1536 和 2560×1920 两种相机尺寸。",
+   "relations": "测试没有本地真值。验证 610.bmp 未配实例，不解释为无细胞。",
+   "guard": "按视野和病例分组。相邻目标可重叠，合成语义图需明确冲突规则。",
+   "summary": "图像分割的目标是感兴趣的浆细胞。作者已做染色标准化。不要用此库“所有骨髓细胞的准确率”描述官方任务。",
+   "sizes": {
+    "n": 775,
+    "top": [
+     [
+      "2040×1536",
+      690
+     ],
+     [
+      "2560×1920",
+      85
+     ]
+    ],
+    "w": [
+     2040,
+     2040,
+     2040,
+     2560,
+     2560
+    ],
+    "h": [
+     1536,
+     1536,
+     1536,
+     1920,
+     1920
+    ],
+    "unique": 2,
+    "square": 0
+   },
+   "splits": {
+    "test": 277,
+    "train": 298,
+    "val": 200
+   },
+   "classes": [],
+   "segmentation": {
+    "kind": "实例·逐对象文件",
+    "targets": "感兴趣的浆细胞及其核和胞质",
+    "encoding": "同一 x 视野对应多个 y/图号_实例号.bmp。原包实值 0 背景、20 胞质、40 核。挑战说明提交编码 0/1/2，另附脚本默认 0/20/40。",
+    "relationship": "同一实例的核和胞质互斥，整细胞为 20 或 40。保留文件尾号保证配对。不同文件各自可非零，不能用最大值合并后再还原。",
+    "coverage": "官方明确只给感兴趣的细胞。训练验证 498 个视野仅 497 个找到实例，2,633 个实例全部含 20 和 40。238 个视野有不同实例非零像素交叠（取解码首通道）。",
+    "evidence": "挑战 GT，未核对每个对象手工程度。每个有标视野 1–15 份文件。validation/x/610.bmp 缺配对。测试 277 张无公开 GT。未标细胞不能统一作负例。",
+    "instance_status": "独立实例"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 1,
+    "near_cross": 1
+   },
+   "shared": {
+    "snam": 1
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "官方挑战说明仅评价预先确定的目标。Jenner–Giemsa 染色，两个相机来源，发布前做染色标准化。另一篇实例分割研究在官方训练内按 80/20 拆训练验证，用官方验证作测试。GAAD-U-Net 表 A2 区分 512² 视野和 224² 裁窗，后者 1,843/263/527。视野一行的 360+89+49 与表列总数 493 不符，需查名单。",
+   "pixel_filters": [
+    "instance"
+   ],
+   "local_samples": "runs/_samples/segpc-2021/"
+  },
+  "snam": {
+   "name": "SN-AM",
+   "path": "/public/home/jjhe/dataset/snam",
+   "source": [
+    "https://www.cancerimagingarchive.net/collection/sn-am/",
+    "https://doi.org/10.7937/tcia.2019.of2w8lxr"
+   ],
+   "license": "CC BY 3.0。",
+   "specimen": "人·血液病涂片，ALL 与 MM 分支",
+   "field": "多细胞显微图、参考图、叠加取样图",
+   "task": "染色标准化",
+   "annotations": "急性淋巴细胞白血病与多发性骨髓瘤两组，核、胞质和背景白色采样圆。局部取样而非完整结构。",
+   "geometry": "上游有参考图和白色绘制层，非相机直出。",
+   "relations": "61 是按文件名排除 mask 的图像口径，含参考，不代表独立病例。",
+   "guard": "不可把采样圆外像素作背景，也不能作为实例真值。具体制片分支需按 TCIA 再核。",
+   "summary": "",
+   "sizes": {
+    "n": 61,
+    "top": [
+     [
+      "2560×1920",
+      61
+     ]
+    ],
+    "w": [
+     2560,
+     2560,
+     2560,
+     2560,
+     2560
+    ],
+    "h": [
+     1920,
+     1920,
+     1920,
+     1920,
+     1920
+    ],
+    "unique": 1,
+    "square": 0
+   },
+   "splits": {
+    "": 61
+   },
+   "classes": [
+    {
+     "code": "ALL",
+     "alias": null,
+     "meaning": "急性淋巴细胞白血病",
+     "n": 31
+    },
+    {
+     "code": "MM",
+     "alias": null,
+     "meaning": "多发性骨髓瘤",
+     "n": 30
+    }
+   ],
+   "segmentation": {
+    "kind": "取样区域",
+    "targets": "核、胞质、背景的指定采样位置",
+    "encoding": "RGB 白色采样标记，含参考图，位置与结构有关。",
+    "relationship": "不是完整区域，无实例边界、无可做整细胞的核胞质并集。",
+    "coverage": "仅取样，其余不做负例。",
+    "evidence": "染色标准化数据，不能因文件名含 mask 就视为分割真值。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {
+    "segpc-2021": 1
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "TCIA 分 ALL 和 MM。样图若有轮廓，显示原 nucleus_mask 标记范围。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/snam/"
+  },
+  "sslseg": {
+   "name": "SSLSeg",
+   "path": "/public/home/jjhe/dataset/sslseg",
+   "source": [
+    "https://github.com/zxaoyou/segmentation_WBC",
+    "https://github.com/zxaoyou/segmentation_WBC/blob/master/README.rst",
+    "https://github.com/marrlab/DinoBloom",
+    "https://doi.org/10.1016/j.micron.2018.01.010",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653411/"
+   ],
+   "license": "仓库附 GNU GPL，图像授权范围待核。",
+   "specimen": "人·外周血",
+   "field": "D1、D2 单白细胞局部窗，可见周围红细胞",
+   "task": "自监督白细胞分割与稳健性评测",
+   "annotations": "D1 江西 Tecom 快速白细胞染色，D2 来自 CellaVision 博客。领域专家勾画像素边界；分类 CSV 有作者后补项，未全部由专家核验。",
+   "geometry": "D1 标称 120²，实际大小不全相同；D2 为 300²。",
+   "relations": "同库两支、Blood5 附包重复。",
+   "guard": "CSV 和掩膜的审核等级不同。不得因为两支都有核与胞质就认定边界风格一致。",
+   "summary": "",
+   "sizes": {
+    "n": 400,
+    "top": [
+     [
+      "120×120",
+      224
+     ],
+     [
+      "300×300",
+      100
+     ],
+     [
+      "112×116",
+      12
+     ],
+     [
+      "116×120",
+      10
+     ],
+     [
+      "120×116",
+      9
+     ],
+     [
+      "116×116",
+      8
+     ]
+    ],
+    "w": [
+     88,
+     112,
+     120,
+     300,
+     300
+    ],
+    "h": [
+     88,
+     116,
+     120,
+     300,
+     300
+    ],
+    "unique": 31,
+    "square": 340
+   },
+   "splits": {
+    "": 400
+   },
+   "classes": [
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 209
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 90
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 63
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 34
+    },
+    {
+     "code": "5",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 4
+    }
+   ],
+   "segmentation": {
+    "kind": "语义·单目标",
+    "targets": "白细胞核、白细胞胞质",
+    "encoding": "同名 PNG。0 背景含红细胞，128 胞质，255 核。",
+    "relationship": "单图互斥，整细胞取核与胞质并集。核与胞质没有单独的对象键，不支持相邻细胞逐实例配对。",
+    "coverage": "主要中心白细胞。未证实每张所有可见白细胞都勾全。周围红细胞属于任务背景。",
+    "evidence": "领域专家手工勾边。400 对均含 0、128、255，其中 395 张严格三值，D2 另 5 张合计 304 个非标准像素。旧实验将 1–192 合为胞质，193–255 为核。根目录展示图及作者算法输出排除。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 1,
+    "cross": null,
+    "near": 4,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "D1": {
+     "path": "runs/R001/E2/20261217-124533-rgb/D1.json",
+     "roles": [
+      "R001 E2 / R002 E4 · 提供重染模板",
+      "R001 E1 · 三类互测与重染",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本",
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "Dataset 1。按母图和近重复分组后七三分。首通道非零为前景，超过 192 算核。小图放大后不能恢复边缘细节。",
+     "splits": {
+      "test": 90,
+      "train": 210
+     },
+     "pool": 210
+    },
+    "D2": {
+     "path": "runs/R001/E1/20261217-135710-shared/D2.json",
+     "roles": [
+      "R001 E1 · 三类互测与重染",
+      "R002 E4 · 开发验证",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。",
+     "note": "Dataset 2。与 D1 同仓库，另做七三分，掩膜同规则。R002 开发时将训练侧拆成 49 张拟合和 21 张验证，测试仍用另外 30 张。",
+     "splits": {
+      "train": 70,
+      "test": 30
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {
+    "Dataset 1": {
+     "120x120": 224,
+     "112x116": 12,
+     "116x120": 10,
+     "120x116": 9,
+     "116x116": 8,
+     "120x112": 4,
+     "108x112": 3,
+     "104x108": 3,
+     "112x112": 3,
+     "112x104": 2,
+     "108x104": 2,
+     "108x108": 2,
+     "104x104": 1,
+     "112x108": 1,
+     "120x108": 1,
+     "116x104": 1,
+     "104x100": 1,
+     "100x112": 1,
+     "108x100": 1,
+     "100x100": 1,
+     "112x120": 1,
+     "104x116": 1,
+     "100x104": 1,
+     "88x88": 1,
+     "104x120": 1,
+     "108x120": 1,
+     "108x116": 1,
+     "116x112": 1,
+     "100x120": 1,
+     "120x96": 1
+    },
+    "Dataset 2": {
+     "300x300": 100
+    }
+   },
+   "label_unit": "图或图像引用",
+   "usage": "Zheng 等用两种来源检验分割鲁棒性。README 区分专家三值真值与作者算法产生的整白细胞二值图，并警告部分分类标签由作者补写、未请专家复核。GAAD-U-Net 附录表 A2 将 D1（JTSC）225/75、D2（CellaVision）75/25 分开，均缩到 224²。本地是 210/90 与 70/30。",
+   "pixel_filters": [
+    "semantic"
+   ],
+   "local_samples": "runs/_samples/sslseg/"
+  },
+  "txl-pbc": {
+   "name": "TXL-PBC",
+   "path": "/public/home/jjhe/dataset/txl-pbc",
+   "source": [
+    "https://github.com/lugan113/TXL-PBC_Dataset"
+   ],
+   "license": "发布 README 明确标明数据集使用 MIT License。",
+   "specimen": "人·外周血",
+   "field": "多源单细胞局部窗和多细胞视野",
+   "task": "外周血检测",
+   "annotations": "YOLO 框，0 白细胞 1,298，1 红细胞 16,302，2 血小板 543。",
+   "geometry": "多来源，尺寸、裁图策略不统一。",
+   "relations": "含 PBC、Raabin、BCCD、BCDD 等图。",
+   "guard": "先核来源再组域。框只能证明目标定位，不能比较像素边界。",
+   "summary": "",
+   "sizes": {
+    "n": 1260,
+    "top": [
+     [
+      "575×575",
+      500
+     ],
+     [
+      "360×363",
+      486
+     ],
+     [
+      "640×480",
+      160
+     ],
+     [
+      "256×256",
+      100
+     ],
+     [
+      "366×369",
+      14
+     ]
+    ],
+    "w": [
+     256,
+     360,
+     575,
+     640,
+     640
+    ],
+    "h": [
+     256,
+     363,
+     480,
+     575,
+     575
+    ],
+    "unique": 5,
+    "square": 600
+   },
+   "splits": {
+    "test": 126,
+    "train": 882,
+    "val": 252
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "白细胞",
+     "n": 1298
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "红细胞",
+     "n": 16302
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "血小板",
+     "n": 543
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 2,
+    "near_cross": 0
+   },
+   "shared": {
+    "lzf5411-wbc-detection": 733,
+    "acevedo-pbc": 500,
+    "wbcatt": 500,
+    "raabin-wbc": 500,
+    "hemblip-annotation-csv": 343,
+    "bccd": 160,
+    "wbc-segmentation": 160,
+    "aslan-bcdd": 100,
+    "neutrophil-abnormalities-barrera-2024": 2
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "框",
+   "usage": "原包为 YOLO 归一化中心和宽高格式，沿用 train、val、test。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/txl-pbc/"
+  },
+  "univali-2026": {
+   "name": "UNIVALI 2026",
+   "path": "/public/home/jjhe/dataset/univali_2026",
+   "source": [
+    "https://zenodo.org/records/17743609",
+    "https://link.springer.com/article/10.1007/s11760-026-05309-2"
+   ],
+   "license": "Zenodo 元数据标 CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "含一或多个标注对象的局部血片图",
+   "task": "14 类形态分类、目标定位",
+   "annotations": "YOLO 实物为多边形，另有 ViT 多热 CSV。原说明引用双人标注、第三方仲裁；逐个多边形是否独立专家勾边未知。",
+   "geometry": "发布页原始 4,471，增强后称 11,650。本地 11,651 个 YOLO 输入。已 640² 拉伸、翻转、旋转、剪切、缩放和调色等。",
+   "relations": "两个导出包不能相加算两批。",
+   "guard": "按原图合并增强副本。多边形可能来自工具辅助，需核轮廓精度。不是全视野红细胞标注。",
+   "summary": "",
+   "sizes": {
+    "n": 11651,
+    "top": [
+     [
+      "640×640",
+      11651
+     ]
+    ],
+    "w": [
+     640,
+     640,
+     640,
+     640,
+     640
+    ],
+    "h": [
+     640,
+     640,
+     640,
+     640,
+     640
+    ],
+    "unique": 1,
+    "square": 11651
+   },
+   "splits": {
+    "val": 1165,
+    "test": 1166,
+    "train": 9320
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "伪影",
+     "n": 160
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 22
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 837
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 1179
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 495
+    },
+    {
+     "code": "5",
+     "alias": null,
+     "meaning": "幼红细胞",
+     "n": 44
+    },
+    {
+     "code": "6",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 2701
+    },
+    {
+     "code": "7",
+     "alias": null,
+     "meaning": "非典型淋巴细胞",
+     "n": 569
+    },
+    {
+     "code": "8",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 445
+    },
+    {
+     "code": "9",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 253
+    },
+    {
+     "code": "10",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 549
+    },
+    {
+     "code": "11",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 4572
+    },
+    {
+     "code": "12",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 214
+    },
+    {
+     "code": "13",
+     "alias": null,
+     "meaning": "细胞碎屑",
+     "n": 986
+    }
+   ],
+   "segmentation": {
+    "kind": "对象多边形·YOLO",
+    "targets": "白细胞形态、有核红系、碎片与伪影共 14 类",
+    "encoding": "原始 txt 每行 class 后为归一化 x y 顶点对，实测每行 5–56 个点，13,026 行。类别按 data.yaml 的零起始顺序。",
+    "relationship": "每行可作为单独对象轮廓，不能按固定 5 列框解。无核与胞质分层。重叠时原样保留各行。",
+    "coverage": "10,647 图只有一条，977 图多条，27 图零行。未确认每图所有类别均穷尽像素标注。",
+    "evidence": "官网描述为框，发布实物有多边形。单有顶点不能证明专家逐像素精度。先核是否为自动生成和增强对应关系。",
+    "instance_status": "可保留各轮廓，完整实例定义未知"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 40,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "多边形",
+   "usage": "发布页按 Roboflow 的 YOLO 与 ViT 两套格式介绍。页面类别排列不同于 data.yaml，使用时按文件内顺序。ViT 表 11,651 行中 11,092 行单阳性，532 行多阳性，27 行全零，不能无条件取最大值做单标签分类。",
+   "pixel_filters": [
+    "polygon"
+   ],
+   "local_samples": "runs/_samples/univali-2026/"
+  },
+  "warty-pig": {
+   "name": "Warty Pig",
+   "path": "/public/home/jjhe/dataset/warty-pig",
+   "source": [
+    "https://huggingface.co/datasets/1aurent/WartyPig/tree/main",
+    "https://arxiv.org/pdf/2404.05022"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "猪·外周血",
+   "field": "视野、单细胞裁图、增强图并存",
+   "task": "猪白细胞识别",
+   "annotations": "HF original 分支 285 张无类别图。另有 cropped 1,407 五类、augmented 1,464 四类。",
+   "geometry": "上游明确有裁图和增强。",
+   "relations": "来源物种不同。HF 重包与原作者全量不完全一致。",
+   "guard": "不能将裁图类传播至整个视野，不能隐式混入人血测试。",
+   "summary": "下列编号为 HF 类别字典，original 分支本身无标签，未给视野补值。",
+   "sizes": {
+    "n": 285,
+    "top": [
+     [
+      "4608×3456",
+      285
+     ]
+    ],
+    "w": [
+     4608,
+     4608,
+     4608,
+     4608,
+     4608
+    ],
+    "h": [
+     3456,
+     3456,
+     3456,
+     3456,
+     3456
+    ],
+    "unique": 1,
+    "square": 0
+   },
+   "splits": {
+    "": 285
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": null
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": null
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": null
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": null
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": null
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 7,
+    "cross": null,
+    "near": 16,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {
+    "warty-pig": {
+     "path": "runs/R002/E1/20261218-020622-pool/train_pool_100k.parquet",
+     "roles": [
+      "R002 E1–E3 · 续训",
+      "R002 E1 · M1 染色供体"
+     ],
+     "process": "整张 → 224²，高度大于 224 用面积插值，其余双三次。",
+     "note": "猪血视野。只用 original，按相同像素去重，物种与人血不同。",
+     "splits": {
+      "train": 278
+     },
+     "pool": 278
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "[DinoBloom 原文](https://arxiv.org/pdf/2404.05022) 论文描述使用裁剪图。本页仅核下载版 original，不能直接比较分类分数。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/warty-pig/"
+  },
+  "wbc-mor-vqa": {
+   "name": "WBC-Mor-VQA",
+   "path": "/public/home/jjhe/dataset/wbc_mor_vqa",
+   "source": [
+    "https://github.com/intelligentMachines-ITU/WBC-Mor-VQA-dataset",
+    "https://figshare.com/articles/dataset/WBC-Mor-VQA_Multilingual_Hematology_Visual_Question_Answering_dataset/32727159"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "PBC 细胞窗和 LeukemiaAttri 派生图，上层为问答",
+   "task": "英、乌尔都语白细胞形态视觉问答",
+   "annotations": "已有属性生成问题及答案，英语经复核，乌尔都语经翻译及修订。三份 JSON 计 107,912 对问答；图像与问答非一一。",
+   "geometry": "resize_images 10,256 图有上游缩放，另有 PBC 图副本。",
+   "relations": "已有清点发现训练和测试 JSON 共用 1,718 个 PBC 文件名。",
+   "guard": "按母图、翻译版本和问题一起隔离。一个问题不能代表一颗独立细胞。",
+   "summary": "当前网上 README 写 110,520 条；本地历史版本按实际读取口径登记。两者不能覆盖替换。",
+   "sizes": {
+    "n": 10256,
+    "top": [
+     [
+      "80×77",
+      34
+     ],
+     [
+      "75×74",
+      30
+     ],
+     [
+      "75×72",
+      26
+     ],
+     [
+      "67×63",
+      26
+     ],
+     [
+      "73×74",
+      26
+     ],
+     [
+      "77×74",
+      26
+     ]
+    ],
+    "w": [
+     16,
+     55,
+     77,
+     101,
+     242
+    ],
+    "h": [
+     23,
+     52,
+     72,
+     93,
+     230
+    ],
+    "unique": 3054,
+    "square": 333
+   },
+   "splits": {
+    "test": 2202,
+    "train": 8054
+   },
+   "classes": [],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 3,
+    "cross": 0,
+    "near": 22,
+    "near_cross": 9
+   },
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "发布版本区分英文与乌尔都语测试，同一个母图可有多问。既有清点记录的 84,161 条训练、11,892 条英语测试和 11,859 条乌尔都语测试是问答数。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/wbc-mor-vqa/"
+  },
+  "wbc-segmentation": {
+   "name": "WBC Segmentation",
+   "path": "/public/home/jjhe/dataset/wbc-segmentation",
+   "source": [
+    "https://github.com/arbackes/White-Blood-Cell-dataset",
+    "https://github.com/marrlab/DinoBloom"
+   ],
+   "license": "具体数据许可待核。公开链接不代表可以再分发或用于训练。",
+   "specimen": "人·外周血，发布页称 H&E",
+   "field": "多细胞视野",
+   "task": "白细胞核分割",
+   "annotations": "嵌套图像与核 mask 两个 ZIP。",
+   "geometry": "640×480，历史缩放未知。",
+   "relations": "与 BCCD 有原图重合。",
+   "guard": "只给核并集。多核叶可能属于同一细胞，不应用连通块数作实例数。",
+   "summary": "",
+   "sizes": {
+    "n": 367,
+    "top": [
+     [
+      "640×480",
+      367
+     ]
+    ],
+    "w": [
+     640,
+     640,
+     640,
+     640,
+     640
+    ],
+    "h": [
+     480,
+     480,
+     480,
+     480,
+     480
+    ],
+    "unique": 1,
+    "square": 0
+   },
+   "splits": {
+    "": 367
+   },
+   "classes": [],
+   "segmentation": {
+    "kind": "语义",
+    "targets": "白细胞核",
+    "encoding": "核标注 PNG。367 张均有 0、255。其中 8 张带透明通道，三个颜色通道一致。",
+    "relationship": "只提供核，不提供胞质与整细胞。分叶核不能按相连性拆实例。",
+    "coverage": "没有逐细胞 ID。没有充分证据确认是否标到所有边角核。",
+    "evidence": "按嵌套包名、参考任务和样图识别。发布者未明确逐图复核人数。与 BCCD 的 364 种原图像素相同。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {
+    "bccd": 364,
+    "txl-pbc": 160
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "作者仓库引用白细胞核自动阈值分割和粒子群分割研究。说明中同时出现 H&E 和 Gismo Right 字样，染色记为待核。注意 BCCD 只有框，二者同图不能作为独立域。",
+   "pixel_filters": [
+    "semantic"
+   ],
+   "local_samples": "runs/_samples/wbc-segmentation/"
+  },
+  "wbcatt": {
+   "name": "WBCAtt",
+   "path": "/public/home/jjhe/dataset/wbcatt",
+   "source": [
+    "https://github.com/apple2373/wbcatt",
+    "https://arxiv.org/abs/2306.13531"
+   ],
+   "license": "属性仓库附 MIT License，PBC 母图另遵循 CC BY 4.0。",
+   "specimen": "人·外周血",
+   "field": "标注扩展，按名定位 Acevedo 五类单细胞",
+   "task": "11 项形态属性预测",
+   "annotations": "CSV 属性、五类标签和重标子表。10,298 个可连接名称。",
+   "geometry": "下列尺寸来自母图，无独立相机图像。",
+   "relations": "与 PBC、WBCAtt+ 及文本派生共享。",
+   "guard": "按原文件和衍生链成组。nil 是属性不适用状态，不能默认填正常。",
+   "summary": "",
+   "sizes": {
+    "n": 10298,
+    "top": [
+     [
+      "360×363",
+      10048
+     ],
+     [
+      "366×369",
+      250
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     360,
+     360,
+     366
+    ],
+    "h": [
+     363,
+     363,
+     363,
+     363,
+     369
+    ],
+    "unique": 2,
+    "square": 0
+   },
+   "splits": {
+    "test": 3099,
+    "train": 6169,
+    "val": 1030
+   },
+   "classes": [
+    {
+     "code": "Basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1218
+    },
+    {
+     "code": "Eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 3117
+    },
+    {
+     "code": "Lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 1214
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1420
+    },
+    {
+     "code": "Neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 3329
+    }
+   ],
+   "segmentation": null,
+   "attributes": {
+    "cell_size": {
+     "meaning": "细胞大小",
+     "values": {
+      "small": 4737,
+      "big": 5561
+     }
+    },
+    "cell_shape": {
+     "meaning": "细胞外形",
+     "values": {
+      "round": 7966,
+      "irregular": 2332
+     }
+    },
+    "nucleus_shape": {
+     "meaning": "核形",
+     "values": {
+      "unsegmented-band": 2614,
+      "unsegmented-round": 1069,
+      "unsegmented-indented": 1342,
+      "segmented-bilobed": 3119,
+      "segmented-multilobed": 1284,
+      "irregular": 870
+     }
+    },
+    "nuclear_cytoplasmic_ratio": {
+     "meaning": "核质比",
+     "values": {
+      "low": 9060,
+      "high": 1238
+     }
+    },
+    "chromatin_density": {
+     "meaning": "染色质疏密",
+     "values": {
+      "densely": 9369,
+      "loosely": 929
+     }
+    },
+    "cytoplasm_vacuole": {
+     "meaning": "胞质空泡",
+     "values": {
+      "no": 9509,
+      "yes": 789
+     }
+    },
+    "cytoplasm_texture": {
+     "meaning": "胞质质地",
+     "values": {
+      "clear": 8254,
+      "frosted": 2044
+     }
+    },
+    "cytoplasm_colour": {
+     "meaning": "胞质颜色",
+     "values": {
+      "light blue": 7801,
+      "purple blue": 1095,
+      "blue": 1402
+     }
+    },
+    "granule_type": {
+     "meaning": "颗粒类型",
+     "values": {
+      "round": 3115,
+      "coarse": 1216,
+      "nil": 2631,
+      "small": 3336
+     }
+    },
+    "granule_colour": {
+     "meaning": "颗粒颜色",
+     "values": {
+      "red": 3118,
+      "purple": 1305,
+      "nil": 2630,
+      "pink": 3245
+     }
+    },
+    "granularity": {
+     "meaning": "颗粒有无",
+     "values": {
+      "yes": 7669,
+      "no": 2629
+     }
+    }
+   },
+   "dedup": {
+    "exact": 14,
+    "cross": 6,
+    "near": 1,
+    "near_cross": 0
+   },
+   "shared": {
+    "acevedo-pbc": 10284,
+    "hemblip-annotation-csv": 7032,
+    "lzf5411-wbc-detection": 2519,
+    "txl-pbc": 500,
+    "neutrophil-abnormalities-barrera-2024": 33
+   },
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "NeurIPS 2023 作者在 PBC 五类白细胞子集上预测 11 项属性。每幅图同时提供多项形态值，单项的类别与细胞五分类分开。后续 WBCAtt+ 同图增加像素层。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/wbcatt/"
+  },
+  "wbcatt-plus": {
+   "name": "WBCAtt Plus",
+   "path": "/public/home/jjhe/dataset/wbcatt_plus",
+   "source": [
+    "https://github.com/apple2373/wbcattplus",
+    "https://huggingface.co/datasets/apple2373/wbcattplus",
+    "https://arxiv.org/abs/2605.19692"
+   ],
+   "license": "随附模型和代码有各自许可，分割标注许可待核。",
+   "specimen": "人·外周血",
+   "field": "中心白细胞窗，含周围红细胞和血小板",
+   "task": "白细胞细粒度像素分割和属性预测",
+   "annotations": "与 PBC 同名关联，除 11 属性还有六值像素图。先人工标一部分，再训练网络辅助，人手纠正。",
+   "geometry": "发布的 ccrop 与掩膜配准，360²。属发布方已裁，未由尺寸推定插值。",
+   "relations": "10,298 条原始视图；实验版 10,292。",
+   "guard": "血小板、红细胞是语义像素而非独立实例。空泡是否并胞质须先指定。",
+   "summary": "",
+   "sizes": {
+    "n": 10298,
+    "top": [
+     [
+      "360×360",
+      10298
+     ]
+    ],
+    "w": [
+     360,
+     360,
+     360,
+     360,
+     360
+    ],
+    "h": [
+     360,
+     360,
+     360,
+     360,
+     360
+    ],
+    "unique": 1,
+    "square": 10298
+   },
+   "splits": {
+    "train": 6169,
+    "test": 3099,
+    "val": 1030
+   },
+   "classes": [
+    {
+     "code": "Basophil",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1218
+    },
+    {
+     "code": "Eosinophil",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 3117
+    },
+    {
+     "code": "Lymphocyte",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 1214
+    },
+    {
+     "code": "Monocyte",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 1420
+    },
+    {
+     "code": "Neutrophil",
+     "alias": null,
+     "meaning": "中性粒细胞",
+     "n": 3329
+    }
+   ],
+   "segmentation": {
+    "kind": "语义",
+    "targets": "白细胞核、胞质、空泡、红细胞、血小板",
+    "encoding": "0 背景，1 胞质，2 核，3 血小板，4 红细胞，5 空泡。PNG 单通道类别互斥。",
+    "relationship": "同一目标的整细胞可定义为 {1,2,5}，含空泡的胞质为 {1,5}。需要核外非空泡胞质时只取 1。整细胞是派生并集，不是另存重叠层。",
+    "coverage": "无实例编号。保留周围红细胞及血小板像素，但边缘碎片、小目标的穷尽性未知。不能按颜色猜遮挡下轮廓。",
+    "evidence": "论文附录 A.3 说明两位研究人员用 CVAT 内置 SAM 辅助完成最初 2,000 张，随后用 UPerNet 预标、受训学生修正、研究人员复核。作者另抽 2,000 张重复标注，报告标注间 mIoU 94.64%。本地原包 10,298 张全部含 1、2、4，有 3 的 4,800 张，有 5 的 775 张。R001 版 10,292 张中有 3 的 4,798 张，有 5 的 774 张。均为有该类像素的图数。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {
+    "cell_size": {
+     "meaning": "细胞大小",
+     "values": {
+      "big": 5561,
+      "small": 4737
+     }
+    },
+    "cell_shape": {
+     "meaning": "细胞外形",
+     "values": {
+      "round": 7966,
+      "irregular": 2332
+     }
+    },
+    "nucleus_shape": {
+     "meaning": "核形",
+     "values": {
+      "unsegmented-band": 2614,
+      "unsegmented-round": 1069,
+      "segmented-multilobed": 1284,
+      "segmented-bilobed": 3119,
+      "irregular": 870,
+      "unsegmented-indented": 1342
+     }
+    },
+    "nuclear_cytoplasmic_ratio": {
+     "meaning": "核质比",
+     "values": {
+      "low": 9060,
+      "high": 1238
+     }
+    },
+    "chromatin_density": {
+     "meaning": "染色质疏密",
+     "values": {
+      "densely": 9369,
+      "loosely": 929
+     }
+    },
+    "cytoplasm_vacuole": {
+     "meaning": "胞质空泡",
+     "values": {
+      "no": 9509,
+      "yes": 789
+     }
+    },
+    "cytoplasm_texture": {
+     "meaning": "胞质质地",
+     "values": {
+      "clear": 8254,
+      "frosted": 2044
+     }
+    },
+    "cytoplasm_colour": {
+     "meaning": "胞质颜色",
+     "values": {
+      "light blue": 7801,
+      "blue": 1402,
+      "purple blue": 1095
+     }
+    },
+    "granule_type": {
+     "meaning": "颗粒类型",
+     "values": {
+      "small": 3336,
+      "round": 3115,
+      "coarse": 1216,
+      "nil": 2631
+     }
+    },
+    "granule_colour": {
+     "meaning": "颗粒颜色",
+     "values": {
+      "pink": 3245,
+      "purple": 1305,
+      "red": 3118,
+      "nil": 2630
+     }
+    },
+    "granularity": {
+     "meaning": "颗粒有无",
+     "values": {
+      "yes": 7669,
+      "no": 2629
+     }
+    }
+   },
+   "dedup": {
+    "exact": 14,
+    "cross": 6,
+    "near": 1,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {
+    "WB": {
+     "path": "runs/R001/E2/20261217-124533-rgb/WB.json",
+     "roles": [
+      "R001 E2 · 同图变色",
+      "R001 E1 · 三类互测与重染",
+      "R001 E3 · 区域颜色顺序",
+      "R002 E1–E3 · 训练体检",
+      "R002 E4 · 五项属性、变色和特征统计",
+      "R002 E4 · 开发验证",
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "整张 → 512²，图像双三次，标签最近邻 → 模型用 448² 或 512²，Red224 对照用 224²。 体检与属性分类从 512² 再缩至 224²。",
+     "note": "发布版中心裁图，与 Ace 五类逐图对应。原值 2 为核，1 胞质与 5 空泡合并，3 血小板、4 红细胞归背景。六类仅库内保留原值。",
+     "splits": {
+      "train": 6165,
+      "test": 3099,
+      "val": 1028
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "原论文第 4 节按细胞类型维持分布，训练、验证、测试 6,169/1,030/3,099。表 4 平均核、胞质、空泡、血小板、红细胞五项 IoU，未列背景。SwinT-Mask2Former 报 92.81%，空泡 80.03%。属性预测另分真值分割辅助和预测分割辅助。附录 D.3 以 Raabin 和 SciRep 测细胞分类迁移，不等同于本地三类掩膜跨域。",
+   "pixel_filters": [
+    "semantic",
+    "rbc",
+    "platelet"
+   ],
+   "local_samples": "runs/_samples/wbcatt-plus/"
+  },
+  "wbcbench2026": {
+   "name": "WBCBench 2026",
+   "path": "/public/home/jjhe/dataset/wbcbench2026",
+   "source": [
+    "https://huggingface.co/datasets/Xin-Tian/wbcbench2026"
+   ],
+   "license": "个人授权，限非商业研究教学，禁止共享或转发图像，见根目录 LICENSE 第 2–6 条。",
+   "specimen": "人·外周血",
+   "field": "单细胞，干净版和退化配对",
+   "task": "长尾 13 类分类与退化稳健性",
+   "annotations": "55,002 干净视图和 46,714 退化视图。severity 等给退化等级。patient_hash 对应病例号。",
+   "geometry": "有上游人工退化；原始干净版是否缩放未核。",
+   "relations": "按 original_image_id 关联。第一阶段 8,288；第二阶段干净训练 24,897、验证 5,350、测试 16,467。",
+   "guard": "血片独立不等于患者独立。干净与退化图必须保持同组。仅限本人按授权使用。",
+   "summary": "",
+   "sizes": {
+    "n": 101716,
+    "top": [
+     [
+      "368×368",
+      56282
+     ],
+     [
+      "368×370",
+      45434
+     ]
+    ],
+    "w": [
+     368,
+     368,
+     368,
+     368,
+     368
+    ],
+    "h": [
+     368,
+     368,
+     368,
+     370,
+     370
+    ],
+    "unique": 2,
+    "square": 56282
+   },
+   "splits": {
+    "phase1_train": 8288,
+    "phase2_train": 49794,
+    "phase2_test": 32934,
+    "phase2_eval": 10700
+   },
+   "classes": [
+    {
+     "code": "SNE",
+     "alias": null,
+     "meaning": "分叶核中性粒细胞",
+     "n": 47151
+    },
+    {
+     "code": "LY",
+     "alias": null,
+     "meaning": "淋巴细胞",
+     "n": 27856
+    },
+    {
+     "code": "MO",
+     "alias": null,
+     "meaning": "单核细胞",
+     "n": 9647
+    },
+    {
+     "code": "EO",
+     "alias": null,
+     "meaning": "嗜酸性粒细胞",
+     "n": 3099
+    },
+    {
+     "code": "BA",
+     "alias": null,
+     "meaning": "嗜碱性粒细胞",
+     "n": 1640
+    },
+    {
+     "code": "VLY",
+     "alias": null,
+     "meaning": "变异或非典型淋巴细胞",
+     "n": 1322
+    },
+    {
+     "code": "BNE",
+     "alias": null,
+     "meaning": "杆状核中性粒细胞",
+     "n": 1185
+    },
+    {
+     "code": "MMY",
+     "alias": null,
+     "meaning": "晚幼粒细胞",
+     "n": 1202
+    },
+    {
+     "code": "MY",
+     "alias": null,
+     "meaning": "中幼粒细胞",
+     "n": 1476
+    },
+    {
+     "code": "PMY",
+     "alias": null,
+     "meaning": "早幼粒细胞",
+     "n": 342
+    },
+    {
+     "code": "BL",
+     "alias": null,
+     "meaning": "原始细胞",
+     "n": 6564
+    },
+    {
+     "code": "PC",
+     "alias": null,
+     "meaning": "浆细胞",
+     "n": 202
+    },
+    {
+     "code": "PLY",
+     "alias": null,
+     "meaning": "幼淋巴细胞",
+     "n": 30
+    }
+   ],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 30134,
+    "near_cross": 75
+   },
+   "shared": {},
+   "runs": {
+    "Bench": {
+     "path": "runs/R001/E4/20261217-140002-parquet/Bench.json",
+     "roles": [
+      "R001 E4 / R002 E4 · 库内全量和少样本",
+      "R001 E4 / R002 E4 · 跨域零样本"
+     ],
+     "process": "发布图整张 → 双三次缩放到 224²，未再裁框。",
+     "note": "仅 phase2 干净图，eval 作验证。未用退化图和第一阶段。样图仅限获授权者本人本机查看，禁止共享。",
+     "splits": {
+      "train": 24897,
+      "test": 16467,
+      "val": 5350
+     },
+     "pool": 0
+    }
+   },
+   "branch_sizes": {},
+   "label_unit": "干净和退化视图",
+   "usage": "当前发布卡按血片划分，patient_hash 是血片号。493 片中 340 片可追溯到 277 人，至少 24 人跨区。挑战第二阶段榜单只评退化版测试图。当前版本复核改 257 个标签、移除 10 图，宏平均 F1 不能直接和原榜比较。",
+   "pixel_filters": [],
+   "local_samples": "runs/_samples/wbcbench2026/"
+  },
+  "bonemarrowwsi-pediatric-2026-v6": {
+   "name": "BoneMarrowWSI Pediatric 2026 v6",
+   "path": "/public/home/jjhe/dataset/bonemarrowwsi_pediatric_2026_v6",
+   "source": [
+    "https://zenodo.org/records/22818005"
+   ],
+   "license": "Zenodo 记录标 CC BY 4.0，另需核对原集合条款。",
+   "specimen": "人·儿科骨髓涂片",
+   "field": "全片资源，当前为标注及部分原生 ROI",
+   "task": "儿科白血病骨髓全片分析与细胞定位",
+   "annotations": "本地 114 份 DICOM 标注，既有 ROI 记录 17,907 行，未把 ROI 当全片。",
+   "geometry": "缓存局部原生瓦片，完整全片尺寸未核。",
+   "relations": "系列数不作患者数。额外全片和 ROI 下载保持暂停。",
+   "guard": "只按标注标识与对应图像坐标复核。未证实穷尽标注与完整轮廓。",
+   "summary": "",
+   "sizes": {},
+   "splits": {},
+   "classes": [],
+   "segmentation": null,
+   "attributes": {},
+   "dedup": {},
+   "shared": {},
+   "runs": {},
+   "branch_sizes": {},
+   "label_unit": "图或图像引用",
+   "usage": "Zenodo v6 是 IDC 数据入口。须先对应标注和切片的来源标识，现有份数不代表患者数。暂无核实到与本版本同口径的性能数值。",
+   "pixel_filters": [],
+   "local_samples": null
+  },
+  "elsafty-rbc": {
+   "name": "Elsafty RBCs for AI",
+   "path": "/public/home/jjhe/dataset/elsafty-rbc",
+   "source": [
+    "https://doi.org/10.6084/m9.figshare.c.7220115.v1",
+    "https://doi.org/10.1038/s41597-024-03570-z"
+   ],
+   "license": "Figshare 单条目许可字段为空，引用及再分发需分别核对数据和论文。",
+   "specimen": "人·Wright 染色外周血涂片",
+   "field": "局部目标窗，含单红细胞和重叠团，另有视野包",
+   "task": "红细胞形态分类、分割与定位",
+   "annotations": "25 人各一张血片，来自不同采集设备。已下载 25/25 分割包和第 1、24 片视野包，均校验发布方 MD5。每片的嵌套 ZIP 区分原裁图、二值图、去背景图。原裁图与 mask 按完整文件干配对，25 片共 8,033 种片内视野号组合。另发的 240,507 个分类对象是子集，表中类别数取论文，未重复下载分类包。",
+   "geometry": "作者按中心裁 80×80，靠边不足补白，不做缩放。原文全库另有 47,363 个 1076×535 视野，不能用百万裁窗数代替。",
+   "relations": "先按 slide/patient 隔离，再按视野和同像素组追踪。297 组完全相同的图共 614 条，均在同片。160 组存在不同 mask。以每组首张为参照，180 个不同 mask 配对的 IoU 中位 0.9788，最低 0.9185。",
+   "guard": "名字中 5 个数字为视野号加 4 个坐标。说明写 XYWH，但例如 (1,1001,404,1026,433) 的后两项当宽高会越界。用角点中点寻找原视野中央 60² 像素精确匹配，第 1 片仅 235/54,507，第 24 片 0/15,336。坐标系和图号映射待解，不生成整场 GT。",
+   "summary": "余下 23 个原视野包未下载。另存 mask_disagreement.tsv，可追到同像素不同边界。",
+   "sizes": {
+    "n": 1003813,
+    "w": [
+     80,
+     80,
+     80,
+     80,
+     80
+    ],
+    "h": [
+     80,
+     80,
+     80,
+     80,
+     80
+    ],
+    "square": 1003813,
+    "unique": 1,
+    "top": [
+     [
+      "80×80",
+      1003813
+     ]
+    ]
+   },
+   "splits": {
+    "": 1003813
+   },
+   "classes": [
+    {
+     "code": "Angled cells",
+     "alias": null,
+     "meaning": "成角红细胞",
+     "n": 24187
+    },
+    {
+     "code": "Borderline ovalocytes",
+     "alias": null,
+     "meaning": "临界椭圆形红细胞",
+     "n": 35540
+    },
+    {
+     "code": "Burr cells",
+     "alias": null,
+     "meaning": "棘皮样红细胞",
+     "n": 8948
+    },
+    {
+     "code": "Fragmented RBCs",
+     "alias": null,
+     "meaning": "碎片红细胞",
+     "n": 7186
+    },
+    {
+     "code": "Ovalocytes",
+     "alias": null,
+     "meaning": "椭圆形红细胞",
+     "n": 55073
+    },
+    {
+     "code": "Rounded RBCs",
+     "alias": null,
+     "meaning": "圆形红细胞",
+     "n": 46338
+    },
+    {
+     "code": "Teardrops",
+     "alias": null,
+     "meaning": "泪滴形红细胞",
+     "n": 16298
+    },
+    {
+     "code": "Three-overlapping RBCs",
+     "alias": null,
+     "meaning": "三细胞重叠团",
+     "n": 15577
+    },
+    {
+     "code": "Two-overlapping RBCs",
+     "alias": null,
+     "meaning": "双细胞重叠团",
+     "n": 31360
+    }
+   ],
+   "label_unit": "论文分类子集对象",
+   "segmentation": {
+    "kind": "语义·逐目标文件",
+    "targets": "一处红细胞目标或一个重叠团",
+    "encoding": "1,003,813 对全部是 80²，掩膜均含 0 和 255，白为目标。未发现缺配、全空或尺寸不符，1,411 张前景触边。",
+    "relationship": "文件能标识裁窗目标，二联、三联本身也是形态类别。单个二值层不保留团内各细胞 ID。不能直接算全视野逐细胞实例分离。",
+    "coverage": "作者过滤不完整目标，窗内邻居不一定标。视野包与二值裁窗并非同分辨率的一对全场图。",
+    "evidence": "两位血液学专家参与，电子笔勾边、软件生成掩膜。独立逐像素双标比例未核。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 297,
+    "cross": null,
+    "near": 30371,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "作者 Technical Validation 用去背景的九形态子集训练 EfficientNetB0，按类切六份，四训、一验、一测。比较先打乱和不打乱，明确提示打乱会混入同病例。未先打乱时报分类 F1 0.9884。不能把它当分割精度，也不能只凭排序认定本地重分后仍按患者隔离。",
+   "local_samples": "runs/_samples/elsafty-rbc/",
+   "slide_counts": [
+    54507,
+    71068,
+    35557,
+    51982,
+    39127,
+    59345,
+    52243,
+    78892,
+    53279,
+    44730,
+    60139,
+    31917,
+    20845,
+    33331,
+    28539,
+    42635,
+    33375,
+    34466,
+    39453,
+    15648,
+    23055,
+    31973,
+    15482,
+    15336,
+    36889
+   ],
+   "pixel_filters": [
+    "semantic",
+    "rbc"
+   ]
+  },
+  "erythrocytesidb": {
+   "name": "erythrocytesIDB 1 / 2 / 3",
+   "path": "/public/home/jjhe/dataset/erythrocytesidb",
+   "source": [
+    "https://doi.org/10.5281/zenodo.18299474",
+    "https://erythrocytesidb.uib.es/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9365735/"
+   ],
+   "license": "CC BY-NC-ND 4.0。特别注意改作和分享限制。",
+   "specimen": "人·镰状细胞病患者 Giemsa 外周血涂片",
+   "field": "IDB1 大视野及单细胞窗，IDB2 大视野，IDB3 小图",
+   "task": "红细胞形态分类、分形态区域分析",
+   "annotations": "Zenodo 原包 MD5 已核。IDB1 有 196 张 3264×2448 及 626 张可读单细胞图，625 张 80²，另 1 张 567²。发布称 629，三个目录有非图像元数据文件。IDB2 有 50 张 3136×2352。IDB3 标称 30，实有 29 张 267×200 源图。",
+   "geometry": "IDB2 的掩膜宽高各为原图 1/4，784×588。IDB3 为同尺寸标签。不能用原图尺寸读取掩膜坐标。JPEG 灰阶不可当类别号。",
+   "relations": "不假定子库独立。没有查到可直接用的患者分区。",
+   "guard": "IDB2 第 37 组缺圆形掩膜，第 24 组有扩展名大小写差异。IDB3 第 11 组缺源图、第 08 组缺总掩膜。单层任务可按实际配对使用，不能把缺文件填黑。",
+   "summary": "IDB1 局部窗数量按目录。IDB2 总掩膜有 50 对，三种形态加总层完整 49 对。IDB3 全套 28 对。",
+   "sizes": {
+    "n": 901,
+    "w": [
+     80,
+     80,
+     80,
+     3264,
+     3264
+    ],
+    "h": [
+     80,
+     80,
+     80,
+     2448,
+     2448
+    ],
+    "square": 626,
+    "unique": 5,
+    "top": [
+     [
+      "80×80",
+      625
+     ],
+     [
+      "3264×2448",
+      196
+     ],
+     [
+      "3136×2352",
+      50
+     ],
+     [
+      "267×200",
+      29
+     ],
+     [
+      "567×567",
+      1
+     ]
+    ]
+   },
+   "splits": {
+    "": 901
+   },
+   "classes": [
+    {
+     "code": "circular",
+     "alias": null,
+     "meaning": "圆形红细胞",
+     "n": 202
+    },
+    {
+     "code": "elongated",
+     "alias": null,
+     "meaning": "细长形红细胞",
+     "n": 211
+    },
+    {
+     "code": "other",
+     "alias": null,
+     "meaning": "其他变形红细胞",
+     "n": 213
+    }
+   ],
+   "label_unit": "IDB1 裁窗",
+   "segmentation": {
+    "kind": "语义·总层及三个独立形态层",
+    "targets": "红细胞总体、圆形、细长形及其他形态",
+    "encoding": "source.jpg 配 mask.jpg、mask-circular、mask-elongated、mask-other。白色前景。labeled.jpg 是展示标记，未确认可逆的实例键。",
+    "relationship": "按解码首通道 >127 核对，IDB2 的 49 组有 42 组总层不等于三层并集，相差 9,352 像素，另有 26,732 像素同时属于至少两种形态。IDB3 的 28 组有 22 组相差，共 24,885 像素，未见形态层互交。",
+    "coverage": "不能直接把三个掩膜按顺序覆盖成互斥类别。形态层交叠不等于细胞实例分层。细长也不能等同于确诊镰状细胞。",
+    "evidence": "网站说明临床检验专家判形态和重叠簇，不能推出每个像素由专家独立手画。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 1,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "官网以比较红细胞形态分类为目标。综述 PMC9365735 引 Hidalgo 等在 66 幅 Giemsa 图上用曲率拆簇、圆与椭圆拟合做计数。这是二手文献的处理示例，不能照搬为当前 IDB2 的 50 图实例真值。",
+   "local_samples": "runs/_samples/erythrocytesidb/",
+   "pixel_filters": [
+    "semantic",
+    "rbc"
+   ]
+  },
+  "all-idb1-seg": {
+   "name": "ALL-IDB1 · 多类语义分割版",
+   "path": "/public/home/jjhe/dataset/all-idb1-seg",
+   "source": [
+    "https://doi.org/10.5281/zenodo.10523421",
+    "https://doi.org/10.1155/2020/4015323",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12620344/",
+    "https://github.com/zekikus/MOLiNAS",
+    "https://drive.google.com/drive/folders/1F7kZ1SRWUD9R6aHLMkj3wsjcHnvlGuwP"
+   ],
+   "license": "Zenodo 分割发布标 CC BY 4.0，底层 ALL-IDB 原图另核使用条件。",
+   "specimen": "人·染色外周血涂片，急性淋巴细胞白血病及健康来源",
+   "field": "多细胞视野和非重叠小块两套",
+   "task": "全场白细胞、红细胞和血小板多类分割",
+   "annotations": "下载 Zenodo 的 images_train/test 及同名 labels、两套 *_patches，MD5 已核。原库 108 图，作者说因尺寸及图像问题保留 106 幅。实物 84 训、22 测。整图非连续扫描全片，论文称 whole slide，按实际文件保留视野单位。",
+   "geometry": "训练包含 30 张 1712×1368、53 张 2592×1944 和一张 1226×652。测试为 1 张小规格 1712×1368 和 21 张大规格 2592×1944。发布另有 22,488/7,056 个 128² 图块，不能视为独立细胞。图像 JPEG 与切块 PNG 不保证逐像素无损对应。",
+   "relations": "切块和整幅同源。按 128 步长和不补边、居中补边、起始补边三种对齐，在原尺寸掩膜上精确查找，19,769 训练块及 6,278 测试块有唯一匹配，分别追到 82 和 21 张母图，未发现唯一匹配跨侧。其余未证实，保留未知。",
+   "guard": "块间跨侧有 3 种完全相同的像素，涉及训练 41、测试 15 个文件，全为空掩膜，图像只含纯白或黑白图案。不能据此宣称细胞重复，也不直接保留跨侧重复。",
+   "summary": "没有核实患者隔离。查重表按整幅计，另见本机 tiles.tsv、mask_location.tsv 和 layers.tsv。",
+   "sizes": {
+    "n": 106,
+    "w": [
+     1226,
+     1712,
+     2592,
+     2592,
+     2592
+    ],
+    "h": [
+     652,
+     1368,
+     1944,
+     1944,
+     1944
+    ],
+    "square": 0,
+    "unique": 3,
+    "top": [
+     [
+      "2592×1944",
+      74
+     ],
+     [
+      "1712×1368",
+      31
+     ],
+     [
+      "1226×652",
+      1
+     ]
+    ]
+   },
+   "splits": {
+    "train": 84,
+    "test": 22
+   },
+   "classes": [
+    {
+     "code": "RGB 255,0,0",
+     "alias": null,
+     "meaning": "白细胞",
+     "n": 106
+    },
+    {
+     "code": "RGB 0,255,0",
+     "alias": null,
+     "meaning": "红细胞",
+     "n": 106
+    },
+    {
+     "code": "RGB 0,0,255",
+     "alias": null,
+     "meaning": "血小板（原层核对一致）",
+     "n": 101
+    }
+   ],
+   "label_unit": "含该类的视野",
+   "segmentation": {
+    "kind": "语义·多类",
+    "targets": "红细胞、白细胞、血小板",
+    "encoding": "实测 RGB 黑 (0,0,0) 背景，红 (255,0,0) 白细胞，绿 (0,255,0) 红细胞，蓝 (0,0,255) 血小板。论文图 3 说明写白色血小板，下载 PNG 无白色。另从原文取得 5 个 ZIP（original_layers/，全包 CRC 通过），按灰度 <128 提取原始前景，101 张可配对的独立血小板掩膜与蓝色区域完全相同。OpenCV 默认 BGR，勿倒序。",
+    "relationship": "合并版类别互斥，无核胞质层，无接触细胞的独立编号。分层包有 WBCsMask 白细胞、RPW_Mask 混合前景各 108 个图号，Platlets_Mask 血小板 102 个图号。按 106 幅合并版的图号范围核查，20 图有白细胞与血小板原层交叠，共 555 像素。白细胞层与红色区域有 86/106 张完全相同，其余有像素差。原合并前景与所有非黑区域 IoU 最低约 0.9985。单独红细胞可从合并版读绿色。不要把 RPW_Mask 当成单独红细胞。类别 ID 不能从原始 ALL-IDB 淋巴母细胞点坐标推出。",
+    "coverage": "106 张都有红、绿，101 张有蓝。另 5 张 Im002、005、079、083、086 在 Platlets_Mask 中缺件，不应直接把该层缺失当作血小板阴性。前景包含触边细胞，未证实极小血小板全部标出。",
+    "evidence": "Shahzad 等报告按细胞类型手工制作掩膜，后续作者合并成彩色图。未确认全部轮廓经过独立血液科专家逐像素复核。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 1,
+    "near_cross": 0
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "MOLiNAS 论文称先按图约 80/20，训练内再取 10% 验证，无增强。切 128²，步长 128。对每个测试视野的 336 块汇总 Dice、IoU、精确率和召回率，再汇总 21 个视野。包内 7,056 = 21×336，而整图测试共 22 张。按像素全局平均或直接缩到方形都改变口径。",
+   "local_samples": "runs/_samples/all-idb1-seg/",
+   "patch_qc": {
+    "stats": {
+     "images_train(1368, 1712, 3)": 30,
+     "images_train(1944, 2592, 3)": 53,
+     "images_train(652, 1226, 3)": 1,
+     "images_test(1368, 1712, 3)": 1,
+     "images_test(1944, 2592, 3)": 21,
+     "images_train_patches(128, 128, 3)": 22488,
+     "train-matched": 27,
+     "train-cross": 27,
+     "train-label-mismatch": 0,
+     "images_test_patches(128, 128, 3)": 7056,
+     "test-matched": 9,
+     "test-cross": 0,
+     "test-label-mismatch": 0
+    },
+    "images": {
+     "images_train": {
+      "0": 84,
+      "32": 84,
+      "64": 84,
+      "128": 79
+     },
+     "images_test": {
+      "0": 22,
+      "32": 22,
+      "64": 22,
+      "128": 22
+     },
+     "images_train_patches": {
+      "0": 22482,
+      "64": 22330,
+      "32": 3286,
+      "128": 1519
+     },
+     "images_test_patches": {
+      "0": 7055,
+      "64": 7022,
+      "32": 287,
+      "128": 539
+     }
+    },
+    "pixels": {
+     "images_train": {
+      "0": 172550217,
+      "32": 12999484,
+      "64": 152171597,
+      "128": 397478
+     },
+     "images_test": {
+      "0": 50052915,
+      "32": 913547,
+      "64": 57031865,
+      "128": 159497
+     },
+     "images_train_patches": {
+      "0": 201737525,
+      "64": 152385905,
+      "32": 13909371,
+      "128": 410591
+     },
+     "images_test_patches": {
+      "0": 58390420,
+      "64": 56176490,
+      "32": 886739,
+      "128": 151855
+     }
+    },
+    "intersection": 3,
+    "unique": {
+     "train": 22437,
+     "test": 7043
+    }
+   },
+   "pixel_filters": [
+    "semantic",
+    "rbc",
+    "platelet"
+   ]
+  },
+  "anerbc": {
+   "name": "AneRBC-I 和 II · Anemic / Healthy",
+   "path": "/public/home/jjhe/dataset/anerbc",
+   "source": [
+    "https://doi.org/10.17632/hms3sjzt7f.1",
+    "https://doi.org/10.1093/database/baae120",
+    "https://github.com/shahzadmscs/AneRBC_Segmentation_Classification_code/tree/main/segmentation_code",
+    "https://github.com/nehalshivane04/anerbc-audit"
+   ],
+   "license": "Mendeley 项目页列 CC BY 4.0。所取 v1 与后续版本分开，报告和逐图资料不外发。",
+   "specimen": "人·Wright–Giemsa 染色外周血涂片",
+   "field": "I 为密集视野，II 为同视野网格图块，两组均多细胞",
+   "task": "贫血形态分类与红细胞前景分割",
+   "annotations": "Mendeley v1 下载 7,950,323,311 字节，原包全量 CRC 通过。I 有 500 贫血目录和 500 健康目录，分别另给原图、Binary_segmented、RGB_segmented、血常规报告和形态报告。II 每个目录 6,000 块，报告仍按母图给，I 与 II 的两类报告均逐文件完全相同。CBC 的白细胞计数、红细胞计数、血红蛋白、血细胞比容、平均红细胞体积等是检验指标。目录不是血红蛋白阈值诊断，也不提供每颗红细胞的疾病标签。",
+   "geometry": "I 统一 1224×960，作者描述为相机采集，采集到发布的重采样未核。II 每张 306×320，按母图三行四列从左到右、从上到下切成 01–12。12,000 个原图块全部逐像素精确相等。二值和去背景各有 11,988 块原通道精确匹配，剩余 12 块因一幅母图多透明通道，仅读三色后也全部匹配。该母图的二值层有 98,293 个非全不透明像素，保留透明度供复核。",
+   "relations": "I 只有 784 种图像。152 组重复涉及 368 条，其中 22 组共 71 条跨贫血及健康目录。II 只有 9,408 种图块，1,824 组重复涉及 4,416 条，264 组跨目录。两版的文件 SHA-256 与像素重复组数一致。近似候选 I 有 195 对，II 有 59 对。CBC 按原文件字节有 899 种，93 组重复共 194 份。形态文本 517 种，134 组重复共 617 份。模板、报告复用与图片重复分别追踪。",
+   "guard": "以 I 原图像素组为最小隔离单位，跨目录组暂不作为有确定类别的监督。多份边界不能随机选一份当唯一标准。group_review.tsv 保留全部 784 组，其中 179 组触发同图异标、跨目录、阈值退化、通道或 RGB 一致性检查。其余也未经临床审核。未删数据或建新划分。",
+   "summary": "按图像身份可分为只在贫血目录的 326 种、只在健康目录的 436 种、两边都有的 22 种。不得把 13,000 当独立人数或视野数。",
+   "sizes": {
+    "n": 13000,
+    "w": [
+     306,
+     306,
+     306,
+     306,
+     1224
+    ],
+    "h": [
+     320,
+     320,
+     320,
+     320,
+     960
+    ],
+    "square": 0,
+    "unique": 2,
+    "top": [
+     [
+      "306×320",
+      12000
+     ],
+     [
+      "1224×960",
+      1000
+     ]
+    ]
+   },
+   "splits": {
+    "": 13000
+   },
+   "classes": [
+    {
+     "code": "a · Anemic",
+     "alias": null,
+     "meaning": "贫血目录",
+     "n": 500
+    },
+    {
+     "code": "h · Healthy",
+     "alias": null,
+     "meaning": "健康目录",
+     "n": 500
+    }
+   ],
+   "label_unit": "I 母图目录记录",
+   "segmentation": {
+    "kind": "语义·带灰阶和彩色边缘",
+    "targets": "红细胞为主的黑色区域",
+    "encoding": "作者说明黑为目标，白为背景。RGB_segmented 是白底彩色图。Binary 文件并非严格二值，I 的 992 张三色通道不完全一致，全部 1,000 张蓝通道含中间值。按 OpenCV 灰度 <128 试读，11 张全前景，全部来自健康目录。灰度与蓝通道同阈值结果共差 7,183,047 像素。",
+    "relationship": "不含逐细胞编号，缺少独立血小板、白细胞、核与胞质层。即使作者讨论实例学习，也不能把二值连通域视作独立专家实例。",
+    "coverage": "按上述灰度规则，在重复组内两两比较有 294 对，全部存在掩膜差异，131 对 IoU <0.9，中位 0.914，最低 0.471。蓝通道候选前景均触边。未核实视野内每个目标均被保留。",
+    "evidence": "论文写 Photoshop 魔棒容差 20% 并人工处理，在病理专家团队监督下核验。质量标志为工程检查，未重新请专家裁决。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 1976,
+    "cross": null,
+    "near": 254,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "作者论文对 I 和 II 分别做分割及分类。官方 unet-segmentation-anerbc1/2 笔记本把输入与灰度目标用 OpenCV 默认插值缩至 300²，除 255 后对非二值目标阈值化，示例按文件名随机 80/20，random_state=42。白值为高，需先查指标正类。VGG16 分类示例用 256²。随机切 II 不能证明母图独立。另一个审计仓库分析血红蛋白与报告，本文数字均从本地 v1 重算，未用其临床结论补标签。",
+   "local_samples": "runs/_samples/anerbc/",
+   "qc": {
+    "diagnostics": {
+     "I": {
+      "Original_images_shape": {
+       "960x1224x3": 1000
+      },
+      "Binary_segmented_shape": {
+       "960x1224x3": 999,
+       "960x1224x4": 1
+      },
+      "RGB_segmented_shape": {
+       "960x1224x3": 999,
+       "960x1224x4": 1
+      },
+      "non_gray": {
+       "0": 8,
+       "1": 992
+      },
+      "edge": {
+       "1": 1000
+      },
+      "CBC_reports_same": {
+       "1": 1000
+      },
+      "Morphology_reports_same": {
+       "1": 1000
+      },
+      "midtones": {
+       "nonzero": 1000,
+       "q": [
+        103343.0,
+        346809.10000000003,
+        474633.0,
+        583047.5,
+        1175040.0
+       ]
+      },
+      "values": {
+       "nonzero": 1000,
+       "q": [
+        54.0,
+        66.9,
+        98.0,
+        111.0,
+        236.0
+       ]
+      },
+      "fg": {
+       "nonzero": 1000,
+       "q": [
+        83687.0,
+        307288.10000000003,
+        428351.5,
+        526927.4,
+        1175040.0
+       ]
+      },
+      "rgb_disagree": {
+       "nonzero": 989,
+       "q": [
+        0.0,
+        10280.300000000001,
+        20287.0,
+        31849.300000000003,
+        937506.0
+       ]
+      },
+      "sha": {
+       "unique": 784,
+       "repeated_groups": 152,
+       "affected": 368,
+       "across_folders": 22,
+       "differing_masks": 152
+      },
+      "Original_images": {
+       "unique": 784,
+       "repeated_groups": 152,
+       "affected": 368,
+       "across_folders": 22,
+       "differing_masks": 152
+      },
+      "mask": {
+       "unique": 1000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "Binary_segmented": {
+       "unique": 1000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "rgb": {
+       "unique": 1000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "RGB_segmented": {
+       "unique": 1000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "CBC_reports": {
+       "unique": 899,
+       "repeated_groups": 93,
+       "affected": 194,
+       "across_folders": 0,
+       "differing_masks": 93
+      },
+      "Morphology_reports": {
+       "unique": 517,
+       "repeated_groups": 134,
+       "affected": 617,
+       "across_folders": 21,
+       "differing_masks": 134
+      }
+     },
+     "II": {
+      "Original_images_shape": {
+       "320x306x3": 12000
+      },
+      "Binary_segmented_shape": {
+       "320x306x3": 12000
+      },
+      "RGB_segmented_shape": {
+       "320x306x3": 12000
+      },
+      "non_gray": {
+       "0": 96,
+       "1": 11904
+      },
+      "edge": {
+       "1": 12000
+      },
+      "CBC_reports_same": {},
+      "Morphology_reports_same": {},
+      "midtones": {
+       "nonzero": 12000,
+       "q": [
+        5392.0,
+        27901.0,
+        39490.0,
+        49634.1,
+        97920.0
+       ]
+      },
+      "values": {
+       "nonzero": 12000,
+       "q": [
+        41.0,
+        56.0,
+        73.0,
+        95.0,
+        230.0
+       ]
+      },
+      "fg": {
+       "nonzero": 12000,
+       "q": [
+        4107.0,
+        24362.0,
+        35548.5,
+        45313.600000000006,
+        97920.0
+       ]
+      },
+      "rgb_disagree": {
+       "nonzero": 11848,
+       "q": [
+        0.0,
+        754.0,
+        1649.0,
+        2732.0,
+        85453.0
+       ]
+      },
+      "sha": {
+       "unique": 9408,
+       "repeated_groups": 1824,
+       "affected": 4416,
+       "across_folders": 264,
+       "differing_masks": 1824
+      },
+      "Original_images": {
+       "unique": 9408,
+       "repeated_groups": 1824,
+       "affected": 4416,
+       "across_folders": 264,
+       "differing_masks": 1824
+      },
+      "mask": {
+       "unique": 12000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "Binary_segmented": {
+       "unique": 12000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "rgb": {
+       "unique": 12000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "RGB_segmented": {
+       "unique": 12000,
+       "repeated_groups": 0,
+       "affected": 0,
+       "across_folders": 0,
+       "differing_masks": 0
+      },
+      "sha_pos": {
+       "1": 1000,
+       "2": 1000,
+       "3": 1000,
+       "4": 1000,
+       "5": 1000,
+       "6": 1000,
+       "7": 1000,
+       "8": 1000,
+       "9": 1000,
+       "10": 1000,
+       "11": 1000,
+       "12": 1000
+      },
+      "mask_pos": {
+       "1": 999,
+       "2": 999,
+       "3": 999,
+       "4": 999,
+       "5": 999,
+       "6": 999,
+       "7": 999,
+       "8": 999,
+       "9": 999,
+       "10": 999,
+       "11": 999,
+       "12": 999,
+       "0": 12
+      },
+      "rgb_pos": {
+       "1": 999,
+       "2": 999,
+       "3": 999,
+       "4": 999,
+       "5": 999,
+       "6": 999,
+       "7": 999,
+       "8": 999,
+       "9": 999,
+       "10": 999,
+       "11": 999,
+       "12": 999,
+       "0": 12
+      },
+      "position_mismatch": 12
+     },
+     "review_flags": {
+      "color_channels": 992,
+      "repeat_I_sha": 368,
+      "repeat_I_CBC_reports": 194,
+      "repeat_II_sha": 368,
+      "incomplete_grid_rgb_pos": 1,
+      "tile_alignment": 1,
+      "incomplete_grid_mask_pos": 1,
+      "rgb_support_diff_gt5pct_II": 19,
+      "rgb_support_diff_gt5pct_I": 2,
+      "constant_support_II": 12,
+      "constant_support_I": 11
+     },
+     "flagged_parents": 993
+    },
+    "group_qc": {
+     "stats": {
+      "all_gray_fg": 11,
+      "empty_gray_fg": 0,
+      "all_blue_fg": 11,
+      "gray_blue_different": 7183047,
+      "alpha": 1,
+      "transparent": 98293,
+      "RGB_segmented_equal_without_alpha": 12,
+      "Binary_segmented_equal_without_alpha": 12,
+      "duplicate_pairs": 294,
+      "same_gray_mask_pairs": 0,
+      "pairs_below_0.9": 131,
+      "groups_with_flags": 179,
+      "cross_folder_records": 71
+     },
+     "quantiles_iou": [
+      0.4712346252650356,
+      0.7972722812835719,
+      0.9139885661239004,
+      0.9775194674990424,
+      0.997659681420013
+     ]
+    }
+   },
+   "pixel_filters": [
+    "semantic",
+    "rbc"
+   ]
+  },
+  "md-2019": {
+   "name": "MD-2019 · Abbas 与 Dijkstra",
+   "path": "/public/home/jjhe/dataset/md-2019",
+   "source": [
+    "https://doi.org/10.17632/5bf2kmwvfn.1",
+    "https://doi.org/10.1186/s13000-020-01040-9"
+   ],
+   "license": "CC BY 4.0。",
+   "specimen": "人·Giemsa 染色外周薄血膜",
+   "field": "多细胞视野",
+   "task": "恶性疟原虫定位与发育阶段识别",
+   "annotations": "按 1,768 个源文件 SHA-256 全部通过。883 张原图、883 个同名 _GT 和 LifeStages.xlsx 中 3,663 行，883 个图名全部连上。stage、center_x、center_y 是对象类型与中心位置。读取时需重置 Excel 声明的错误范围。",
+   "geometry": "1382×1030 PNG，与 GT 同宽高。论文在制作 GT 时按暗染区局部裁剪，不代表下载的是单目标窗。上游缩放未知。",
+   "relations": "发布页写 17 位患者，论文按 16 位做留一验证。表中 10 码与论文合并后的 8 组不等价。",
+   "guard": "不能将 WBC 的 51 个点读成 51 个独立白细胞轮廓，也不能把未染深的红细胞当作分割前景。",
+   "summary": "无官方训练清单，留一需先核患者映射。",
+   "sizes": {
+    "n": 883,
+    "w": [
+     1382,
+     1382,
+     1382,
+     1382,
+     1382
+    ],
+    "h": [
+     1030,
+     1030,
+     1030,
+     1030,
+     1030
+    ],
+    "square": 0,
+    "unique": 1,
+    "top": [
+     [
+      "1382×1030",
+      883
+     ]
+    ]
+   },
+   "splits": {
+    "": 883
+   },
+   "classes": [
+    {
+     "code": "R",
+     "alias": null,
+     "meaning": "环状体",
+     "n": 542
+    },
+    {
+     "code": "LR-ET",
+     "alias": null,
+     "meaning": "晚环状体或早滋养体",
+     "n": 307
+    },
+    {
+     "code": "MT",
+     "alias": null,
+     "meaning": "中期滋养体",
+     "n": 333
+    },
+    {
+     "code": "LT",
+     "alias": null,
+     "meaning": "晚期滋养体",
+     "n": 368
+    },
+    {
+     "code": "Esch",
+     "alias": null,
+     "meaning": "早期裂殖体",
+     "n": 714
+    },
+    {
+     "code": "Lsch",
+     "alias": null,
+     "meaning": "晚期裂殖体",
+     "n": 447
+    },
+    {
+     "code": "Seg",
+     "alias": null,
+     "meaning": "分节期",
+     "n": 208
+    },
+    {
+     "code": "Gam",
+     "alias": null,
+     "meaning": "配子体",
+     "n": 2
+    },
+    {
+     "code": "WBC",
+     "alias": null,
+     "meaning": "白细胞",
+     "n": 51
+    },
+    {
+     "code": "DEBRIS",
+     "alias": null,
+     "meaning": "碎屑",
+     "n": 691
+    }
+   ],
+   "label_unit": "位置记录",
+   "segmentation": {
+    "kind": "语义·混合暗染区",
+    "targets": "疟原虫、白细胞及碎屑",
+    "encoding": "883 张单通道 GT 均为 0/255 非空，另有 Excel 中心点及类别。",
+    "relationship": "没有逐像素类别和实例键。用中心点给连通域贴类需另验证多点同域、点偏移和漏配。",
+    "coverage": "GT 针对手选深染斑块，不能提供所有红细胞或白细胞整细胞真值。",
+    "evidence": "论文 Ground truth image segmentation 写明先人工选区，绿通道 Otsu 起标、调阈值和必要的手修，形态学填洞膨胀。专家另判阶段。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "作者在 15 人训练、1 人留出轮换，用随机森林做像素分割，再判阶段。报告平均 Dice 0.82、阶段准确率 58.8%。这些值属于原疟疾任务。",
+   "local_samples": "runs/_samples/md-2019/",
+   "pixel_filters": [
+    "semantic"
+   ]
+  },
+  "mp-idb-yolo": {
+   "name": "MP-IDB · YOLO 转换版",
+   "path": "/public/home/jjhe/dataset/mp-idb-yolo",
+   "source": [
+    "https://www.kaggle.com/datasets/rayhanadi/yolo-formatted-mp-idb-malaria-dataset",
+    "https://doi.org/10.1007/978-3-030-13835-6_7"
+   ],
+   "license": "转换者标 MIT，需同时确认上游许可。",
+   "specimen": "人·疟疾外周血涂片，具体染色工艺待核",
+   "field": "多细胞显微视野",
+   "task": "疟原虫种类和发育阶段定位、实例分割",
+   "annotations": "209 张 JPG 一一配对 209 个 txt，另有 data.yaml。类表是 4 种病原体与 4 个阶段的笛卡尔积。",
+   "geometry": "均 2592×1944。转换页称沿用原图，未独立对比转换前像素。",
+   "relations": "没有在 ZIP 中发现固定 train/test。文件前缀有分组线索，未核实对应患者。",
+   "guard": "不能假设标到完整宿主红细胞，也不能据此为视野内其他红细胞赋健康标签。",
+   "summary": "仅作辅助资料，未计入新增纯红细胞分割。",
+   "sizes": {
+    "n": 209,
+    "w": [
+     2592,
+     2592,
+     2592,
+     2592,
+     2592
+    ],
+    "h": [
+     1944,
+     1944,
+     1944,
+     1944,
+     1944
+    ],
+    "square": 0,
+    "unique": 1,
+    "top": [
+     [
+      "2592×1944",
+      209
+     ]
+    ]
+   },
+   "splits": {
+    "": 209
+   },
+   "classes": [
+    {
+     "code": "0",
+     "alias": null,
+     "meaning": "恶性疟原虫 · 环状体",
+     "n": 1230
+    },
+    {
+     "code": "1",
+     "alias": null,
+     "meaning": "恶性疟原虫 · 裂殖体",
+     "n": 18
+    },
+    {
+     "code": "2",
+     "alias": null,
+     "meaning": "恶性疟原虫 · 滋养体",
+     "n": 42
+    },
+    {
+     "code": "3",
+     "alias": null,
+     "meaning": "恶性疟原虫 · 配子体",
+     "n": 7
+    },
+    {
+     "code": "4",
+     "alias": null,
+     "meaning": "间日疟原虫 · 环状体",
+     "n": 40
+    },
+    {
+     "code": "5",
+     "alias": null,
+     "meaning": "间日疟原虫 · 裂殖体",
+     "n": 11
+    },
+    {
+     "code": "6",
+     "alias": null,
+     "meaning": "间日疟原虫 · 滋养体",
+     "n": 5
+    },
+    {
+     "code": "7",
+     "alias": null,
+     "meaning": "间日疟原虫 · 配子体",
+     "n": 8
+    },
+    {
+     "code": "8",
+     "alias": null,
+     "meaning": "卵形疟原虫 · 环状体",
+     "n": 13
+    },
+    {
+     "code": "9",
+     "alias": null,
+     "meaning": "卵形疟原虫 · 裂殖体",
+     "n": 1
+    },
+    {
+     "code": "10",
+     "alias": null,
+     "meaning": "卵形疟原虫 · 滋养体",
+     "n": 11
+    },
+    {
+     "code": "11",
+     "alias": null,
+     "meaning": "卵形疟原虫 · 配子体",
+     "n": 7
+    },
+    {
+     "code": "12",
+     "alias": null,
+     "meaning": "三日疟原虫 · 环状体",
+     "n": 1
+    },
+    {
+     "code": "13",
+     "alias": null,
+     "meaning": "三日疟原虫 · 裂殖体",
+     "n": 11
+    },
+    {
+     "code": "14",
+     "alias": null,
+     "meaning": "三日疟原虫 · 滋养体",
+     "n": 23
+    },
+    {
+     "code": "15",
+     "alias": null,
+     "meaning": "三日疟原虫 · 配子体",
+     "n": 8
+    }
+   ],
+   "label_unit": "YOLO 对象",
+   "segmentation": {
+    "kind": "实例·YOLO 多边形",
+    "targets": "疟原虫相关病灶",
+    "encoding": "1,436 条独立对象，顶点数 12–606，归一化坐标未见越界。",
+    "relationship": "每行类别加 x y 序列，可按行保留重叠关系，不提供宿主胞质与核层。",
+    "coverage": "没有空 txt。对象范围以病灶为准，非所有血细胞。",
+    "evidence": "转换说明称原 GT 由病理专家提供，转换后逐轮廓人工复核未明。",
+    "instance_status": "独立实例"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": null,
+    "near": 0,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "原作者发布疟原虫图像分析数据，转换者为 Ultralytics YOLO 实例分割和检测重排。原种名和 R 环状体、S 裂殖体、T 滋养体、G 配子体按 YAML 排序，不能套其他库的数字类别。",
+   "local_samples": "runs/_samples/mp-idb-yolo/",
+   "pixel_filters": [
+    "instance"
+   ]
+  },
+  "ball-seg": {
+   "name": "B-ALL · Leukemia Segmentation 转存版",
+   "path": "/public/home/jjhe/dataset/ball-seg",
+   "source": [
+    "https://www.kaggle.com/datasets/bogdantrascau/leukemia-segmentation-dataset",
+    "https://www.kaggle.com/datasets/mehradaria/leukemia",
+    "https://doi.org/10.1002/int.22753"
+   ],
+   "license": "转存页列 Open Database 与 Database Contents，按原始许可核对。",
+   "specimen": "人·染色外周血涂片",
+   "field": "以目标细胞为主的局部图",
+   "task": "急性 B 淋巴细胞白血病与亚型分类",
+   "annotations": "原作者称 89 名疑似患者，100× 显微镜及 Zeiss 相机，流式细胞术辅助确认类别。3,256 张 Input 各有同名 Output。",
+   "geometry": "224² JPEG。不能从定长推断仅裁剪。",
+   "relations": "本地没有明确患者对照及固定划分。40 组重复，只有 3,216 种不同输入像素，重复组内未见跨类别或输出不一致。",
+   "guard": "良性组是良性 B 系前体细胞，不等于一般正常淋巴细胞。",
+   "summary": "不列为新增专家边界库。",
+   "sizes": {
+    "n": 3256,
+    "w": [
+     224,
+     224,
+     224,
+     224,
+     224
+    ],
+    "h": [
+     224,
+     224,
+     224,
+     224,
+     224
+    ],
+    "square": 3256,
+    "unique": 1,
+    "top": [
+     [
+      "224×224",
+      3256
+     ]
+    ]
+   },
+   "splits": {
+    "": 3256
+   },
+   "classes": [
+    {
+     "code": "Benign",
+     "alias": null,
+     "meaning": "良性 B 系前体细胞",
+     "n": 504
+    },
+    {
+     "code": "Early",
+     "alias": null,
+     "meaning": "早期前 B 型急性淋巴细胞白血病",
+     "n": 985
+    },
+    {
+     "code": "Pre",
+     "alias": null,
+     "meaning": "前 B 型急性淋巴细胞白血病",
+     "n": 963
+    },
+    {
+     "code": "Pro",
+     "alias": null,
+     "meaning": "祖 B 型急性淋巴细胞白血病",
+     "n": 804
+    }
+   ],
+   "label_unit": "Input 图",
+   "segmentation": {
+    "kind": "自动去背景",
+    "targets": "保留的细胞外观",
+    "encoding": "3,256 个 Output 都有彩色信息、大片近黑背景。",
+    "relationship": "没有独立像素类别或实例 ID。JPEG 近黑像素也不精确为零。",
+    "coverage": "不保证背景没有遗漏目标。",
+    "evidence": "发布者明确为 HSV 色阈值分割。分类诊断有专家依据，边界是算法处理。",
+    "instance_status": "未核到独立实例键"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 40,
+    "cross": null,
+    "near": 42,
+    "near_cross": null
+   },
+   "shared": {},
+   "runs": {},
+   "usage": "Ghaderzadeh 等用外周血图做 B-ALL 诊断和亚型识别。使用去背景输出相当于多了一步预处理，不可作为独立专家掩膜评价模型。",
+   "local_samples": "runs/_samples/ball-seg/",
+   "pixel_filters": []
+  },
+  "mm-mcd": {
+   "name": "MM-MCD · Figshare v2",
+   "path": "/public/home/jjhe/dataset/mm-mcd",
+   "source": [
+    "https://doi.org/10.6084/m9.figshare.31167946.v2",
+    "https://doi.org/10.6084/m9.figshare.33238200.v2"
+   ],
+   "license": "发布说明限非商业科研及教育，许可字段为空。",
+   "specimen": "人·骨髓涂片",
+   "field": "多目标大视野",
+   "task": "多发性骨髓瘤相关骨髓细胞分割和细分类",
+   "annotations": "实到两 ZIP 和一份五折表，均核对 MD5。主 JPG 合计 2,840，均唯一，不是网页所述约两万张 1024² COCO 图。五折各能连到 2,495 图、487 个骨髓编号，病例标签包含非血液疾病、不同白血病及淋巴瘤、骨髓瘤等，不能把所有视野标为骨髓瘤。",
+   "geometry": "未见统一方形规格，当前按 JPG 原尺寸统计，先前插值未知。",
+   "relations": "与 BM-Cells49 像素完全相同 2,466 种，分别占两个 ZIP 的 1,040/1,183、1,426/1,657，另 374 张也不能自动当成独立患者。",
+   "guard": "只把数字码与同图 COCO 框作候选对照。取矩形角点包围框与 BM49 框的交并比 ≥0.8 且仅一项通过，7,398 框中命中 5,271 个，表中每类列出命中分布，未命中不补值。数字不能直接转成 BM49 类号。",
+   "summary": "五折训练/测试图数依次为 1,978/517、2,005/490、2,016/479、2,014/481、1,967/528。下列清点按第一折，另有 345 张未入该折。各折未见训练测试共享编号或同图，也未见跨区近似候选。",
+   "sizes": {
+    "n": 2840,
+    "w": [
+     1327,
+     1824,
+     2736,
+     2736,
+     2736
+    ],
+    "h": [
+     914,
+     1216,
+     1824,
+     1824,
+     1824
+    ],
+    "square": 0,
+    "unique": 3,
+    "top": [
+     [
+      "2736×1824",
+      1582
+     ],
+     [
+      "1824×1216",
+      1257
+     ],
+     [
+      "1327×914",
+      1
+     ]
+    ]
+   },
+   "splits": {
+    "train": 1978,
+    "": 345,
+    "test": 517
+   },
+   "classes": [
+    {
+     "code": "24",
+     "alias": null,
+     "meaning": "同图候选 · 晚幼粒细胞 420",
+     "n": 515
+    },
+    {
+     "code": "25",
+     "alias": null,
+     "meaning": "同图候选 · 杆状核中性粒细胞 552",
+     "n": 758
+    },
+    {
+     "code": "21",
+     "alias": null,
+     "meaning": "同图候选 · 原粒细胞 137，多染性中幼红细胞 1，中幼粒细胞 1",
+     "n": 210
+    },
+    {
+     "code": "16",
+     "alias": null,
+     "meaning": "同图候选 · 退变细胞 236，内皮细胞 1，原粒细胞 1",
+     "n": 420
+    },
+    {
+     "code": "26",
+     "alias": null,
+     "meaning": "同图候选 · 分叶核中性粒细胞 445",
+     "n": 592
+    },
+    {
+     "code": "53",
+     "alias": null,
+     "meaning": "同图候选 · 成熟淋巴细胞 640，分叶核中性粒细胞 1",
+     "n": 848
+    },
+    {
+     "code": "42",
+     "alias": null,
+     "meaning": "同图候选 · 嗜碱性早幼红细胞 112",
+     "n": 129
+    },
+    {
+     "code": "23",
+     "alias": null,
+     "meaning": "同图候选 · 中幼粒细胞 653，正染性晚幼红细胞 1",
+     "n": 743
+    },
+    {
+     "code": "44",
+     "alias": null,
+     "meaning": "同图候选 · 正染性晚幼红细胞 353",
+     "n": 799
+    },
+    {
+     "code": "63",
+     "alias": null,
+     "meaning": "同图候选 · 成熟单核细胞 83，退变细胞 1",
+     "n": 121
+    },
+    {
+     "code": "43",
+     "alias": null,
+     "meaning": "同图候选 · 多染性中幼红细胞 478",
+     "n": 715
+    },
+    {
+     "code": "15",
+     "alias": null,
+     "meaning": "同图候选 · 有丝分裂象 19",
+     "n": 30
+    },
+    {
+     "code": "22",
+     "alias": null,
+     "meaning": "同图候选 · 早幼粒细胞 120",
+     "n": 149
+    },
+    {
+     "code": "14",
+     "alias": null,
+     "meaning": "同图候选 · 涂抹细胞 206，吞噬细胞 1",
+     "n": 319
+    },
+    {
+     "code": "32",
+     "alias": null,
+     "meaning": "同图候选 · 嗜酸晚幼粒细胞 29",
+     "n": 30
+    },
+    {
+     "code": "46",
+     "alias": null,
+     "meaning": "同图候选 · 巨幼样多染性幼红 13",
+     "n": 23
+    },
+    {
+     "code": "47",
+     "alias": null,
+     "meaning": "同图候选 · 巨幼样正染性幼红 16",
+     "n": 40
+    },
+    {
+     "code": "28",
+     "alias": null,
+     "meaning": "同图候选 · 发育异常粒细胞 26",
+     "n": 34
+    },
+    {
+     "code": "51",
+     "alias": null,
+     "meaning": "同图候选 · 淋巴母细胞 88",
+     "n": 97
+    },
+    {
+     "code": "31",
+     "alias": null,
+     "meaning": "同图候选 · 嗜酸中幼粒细胞 35",
+     "n": 35
+    },
+    {
+     "code": "74",
+     "alias": null,
+     "meaning": "同图候选 · 产板型巨核细胞 2",
+     "n": 3
+    },
+    {
+     "code": "61",
+     "alias": null,
+     "meaning": "同图候选 · 原单核细胞 56",
+     "n": 61
+    },
+    {
+     "code": "62",
+     "alias": null,
+     "meaning": "未取得可靠对照",
+     "n": 1
+    },
+    {
+     "code": "41",
+     "alias": null,
+     "meaning": "同图候选 · 原红细胞 16",
+     "n": 20
+    },
+    {
+     "code": "12",
+     "alias": null,
+     "meaning": "同图候选 · 吞噬细胞 14",
+     "n": 24
+    },
+    {
+     "code": "34",
+     "alias": null,
+     "meaning": "同图候选 · 分叶核嗜酸性粒细胞 31，杆状核中性粒细胞 1",
+     "n": 33
+    },
+    {
+     "code": "17",
+     "alias": null,
+     "meaning": "同图候选 · 正常浆细胞 69",
+     "n": 81
+    },
+    {
+     "code": "33",
+     "alias": null,
+     "meaning": "同图候选 · 杆状核嗜酸性粒细胞 16",
+     "n": 16
+    },
+    {
+     "code": "55",
+     "alias": null,
+     "meaning": "同图候选 · 淋巴瘤细胞 70",
+     "n": 92
+    },
+    {
+     "code": "48",
+     "alias": null,
+     "meaning": "同图候选 · 其他发育异常幼红 8",
+     "n": 11
+    },
+    {
+     "code": "18",
+     "alias": null,
+     "meaning": "同图候选 · 异常浆细胞 168",
+     "n": 254
+    },
+    {
+     "code": "11",
+     "alias": null,
+     "meaning": "同图候选 · 肥大细胞 3",
+     "n": 6
+    },
+    {
+     "code": "13",
+     "alias": null,
+     "meaning": "同图候选 · 内皮细胞 1",
+     "n": 5
+    },
+    {
+     "code": "39",
+     "alias": null,
+     "meaning": "同图候选 · 异常嗜酸性粒细胞 3",
+     "n": 3
+    },
+    {
+     "code": "54",
+     "alias": null,
+     "meaning": "同图候选 · 反应性淋巴细胞 15",
+     "n": 19
+    },
+    {
+     "code": "52",
+     "alias": null,
+     "meaning": "同图候选 · 幼淋巴细胞 8",
+     "n": 12
+    },
+    {
+     "code": "73",
+     "alias": null,
+     "meaning": "同图候选 · 颗粒型巨核细胞 3",
+     "n": 10
+    },
+    {
+     "code": "71",
+     "alias": null,
+     "meaning": "同图候选 · 原巨核细胞 3",
+     "n": 4
+    },
+    {
+     "code": "38",
+     "alias": null,
+     "meaning": "同图候选 · 分叶核嗜碱性粒细胞 2",
+     "n": 2
+    },
+    {
+     "code": "36",
+     "alias": null,
+     "meaning": "同图候选 · 嗜碱晚幼粒细胞 3",
+     "n": 3
+    },
+    {
+     "code": "37",
+     "alias": null,
+     "meaning": "同图候选 · 杆状核嗜碱性粒细胞 1",
+     "n": 1
+    },
+    {
+     "code": "72",
+     "alias": null,
+     "meaning": "同图候选 · 幼巨核细胞 2",
+     "n": 2
+    },
+    {
+     "code": "分5",
+     "alias": null,
+     "meaning": "同图候选 · 退变细胞 1",
+     "n": 1
+    },
+    {
+     "code": "76",
+     "alias": null,
+     "meaning": "未取得可靠对照",
+     "n": 1
+    },
+    {
+     "code": "29",
+     "alias": null,
+     "meaning": "同图候选 · 异常早幼粒细胞 103",
+     "n": 117
+    },
+    {
+     "code": "19",
+     "alias": null,
+     "meaning": "同图候选 · 转移癌细胞 2",
+     "n": 8
+    },
+    {
+     "code": "75",
+     "alias": null,
+     "meaning": "同图候选 · 裸核巨核细胞 1",
+     "n": 1
+    }
+   ],
+   "label_unit": "原始矩形，释义栏只列匹配数",
+   "segmentation": {
+    "kind": "对象轮廓及栅格附件·实例完整性未定",
+    "targets": "骨髓细胞，原始框码与分割码分开",
+    "encoding": "611 份同名 JSON 有 7,398 个矩形。2,745 份展开的 _Label.json 加上 6 份仅在 TAR 内发现的 JSON，共 2,751 份。1,853 份 Polys 内有非空 Shapes，合计 12,344 条。另见 NIfTI 层。",
+    "relationship": "轮廓有局部 labelType 值 0–3，不能当作全局 49 类 ID。未建立逐实例核与胞质映射，未全量解读 NIfTI。",
+    "coverage": "没有 Polys 不代表没有其他标注。样图按存储的坐标直绘，抽查可见轮廓与目标大体重合，并非全量配准证明。",
+    "evidence": "网页称独立专家、交叉复核和资深血液科仲裁。网页规格与实物不一致，不将该声明延伸为每个附件逐一审核。",
+    "instance_status": "可保留各轮廓，完整实例定义未知"
+   },
+   "attributes": {},
+   "dedup": {
+    "exact": 0,
+    "cross": 0,
+    "near": 2,
+    "near_cross": 0
+   },
+   "shared": {
+    "bm-cells49": 2466
+   },
+   "runs": {},
+   "usage": "发布页称支持五折多细胞分割和分类。实物按表中 location 连文件，不能把不同格式与同源 BM-Cells49 当两套外部验证。详见本机 overlap.tsv。",
+   "local_samples": "runs/_samples/mm-mcd/",
+   "box_matches_by_bm49_id": {
+    "24": {
+     "13": 420,
+     "0": 95
+    },
+    "25": {
+     "0": 206,
+     "14": 552
+    },
+    "21": {
+     "10": 137,
+     "0": 71,
+     "30": 1,
+     "12": 1
+    },
+    "16": {
+     "6": 236,
+     "0": 182,
+     "3": 1,
+     "10": 1
+    },
+    "26": {
+     "0": 147,
+     "15": 445
+    },
+    "53": {
+     "0": 207,
+     "38": 640,
+     "15": 1
+    },
+    "42": {
+     "29": 112,
+     "0": 17
+    },
+    "23": {
+     "0": 89,
+     "12": 653,
+     "31": 1
+    },
+    "44": {
+     "0": 446,
+     "31": 353
+    },
+    "63": {
+     "43": 83,
+     "0": 37,
+     "6": 1
+    },
+    "43": {
+     "0": 237,
+     "30": 478
+    },
+    "15": {
+     "0": 11,
+     "5": 19
+    },
+    "22": {
+     "0": 29,
+     "11": 120
+    },
+    "14": {
+     "0": 112,
+     "4": 206,
+     "2": 1
+    },
+    "32": {
+     "20": 29,
+     "0": 1
+    },
+    "46": {
+     "0": 10,
+     "33": 13
+    },
+    "47": {
+     "0": 24,
+     "34": 16
+    },
+    "28": {
+     "0": 8,
+     "17": 26
+    },
+    "51": {
+     "36": 88,
+     "0": 9
+    },
+    "31": {
+     "19": 35
+    },
+    "74": {
+     "48": 2,
+     "0": 1
+    },
+    "61": {
+     "0": 5,
+     "41": 56
+    },
+    "62": {
+     "0": 1
+    },
+    "41": {
+     "28": 16,
+     "0": 4
+    },
+    "12": {
+     "2": 14,
+     "0": 10
+    },
+    "34": {
+     "22": 31,
+     "0": 1,
+     "14": 1
+    },
+    "17": {
+     "0": 12,
+     "7": 69
+    },
+    "33": {
+     "21": 16
+    },
+    "55": {
+     "40": 70,
+     "0": 22
+    },
+    "48": {
+     "0": 3,
+     "35": 8
+    },
+    "18": {
+     "0": 86,
+     "8": 168
+    },
+    "11": {
+     "1": 3,
+     "0": 3
+    },
+    "13": {
+     "0": 4,
+     "3": 1
+    },
+    "39": {
+     "27": 3
+    },
+    "54": {
+     "0": 4,
+     "39": 15
+    },
+    "52": {
+     "37": 8,
+     "0": 4
+    },
+    "73": {
+     "0": 7,
+     "47": 3
+    },
+    "71": {
+     "45": 3,
+     "0": 1
+    },
+    "38": {
+     "26": 2
+    },
+    "36": {
+     "24": 3
+    },
+    "37": {
+     "25": 1
+    },
+    "72": {
+     "46": 2
+    },
+    "分5": {
+     "6": 1
+    },
+    "76": {
+     "0": 1
+    },
+    "29": {
+     "18": 103,
+     "0": 14
+    },
+    "19": {
+     "0": 6,
+     "9": 2
+    },
+    "75": {
+     "49": 1
+    }
+   },
+   "pixel_filters": [
+    "polygon"
+   ]
+  }
+ },
+ "appendix": "## 下载范围、查重和使用边界\n\n八个新增发布版本中，Elsafty、erythrocytesIDB、ALL-IDB1 多类版、AneRBC 提供红细胞相关分割层。MD-2019 是混合暗染区，MP-IDB 是疟原虫病灶，B-ALL 是阈值去背景，MM-MCD 大面积复用 BM-Cells49。这四份辅助资料不增加独立血细胞分割域的计数。新增样图在看板的「数据集」页。实例筛选只收有实例依据者，另列可保留轮廓的多边形。目标筛选包含有条件使用的分支，须读单库限制。\n\n八个新增版本的主图与旧库逐图清点表做同尺寸解码像素匹配，交集只检出 BM-Cells49 与 MM-MCD 的 2,466 种。该检查不含全片、同源派生版本的任意变换和患者识别。\n\n原下载包位于各卡的本机路径下 raw/。Zenodo 与 Figshare 使用源站 MD5，MD-2019 使用逐文件 SHA-256，AneRBC 用服务器分段范围及全包 ZIP CRC 校验，本机另记 MD5。Kaggle 转存按 ZIP 校验。新增主图按文件字节、解码像素分别查重。主清点不含去背景副本、标注、未下载的分类包、原视野附件或另列的 ALL 切块。原始 ID、报告、照片、逐条坐标和哈希清单只留本机。\n\n- runs/_dedup/库名/fingerprints.tsv 依次为行号、分支、图名、宽、高、像素 SHA-256、差异哈希，随后为可选辅助字段与分区码。exact.tsv 和 near.tsv 前两列对应行号，后者另含距离及跨区标记。分区码 0 未知、1 训、2 测、3 验。MM-MCD 显示第一折，另查过其余四折。近似匹配不保证找到重裁和换焦。\n- src/audit_anerbc.py 可从 v1 ZIP 重建 families.tsv 和 review.tsv。前者按母图与十二块保留原图、二值、去背景、CBC 及形态报告摘要，*_pos 为按三行四列从一开始的精确像素匹配位置，0 为不匹配。后者列需核母图与理由，未删样。黑色前景取首通道 <128，RGB 非白用三通道最小值 <245，差异 >5% 只用于复看，并非临床质控阈值。CBC 文本重复不等于影像或患者重复。\n- 本机各库核对目录另有 Elsafty 的 mask_disagreement.tsv、MM-MCD 的 overlap.tsv、ALL-IDB1 的 mask_location.tsv。仅作核查，不作为训练准入表。旧库近似对和新增近似对均不代表已证重复。\n- 覆盖情况至少分清指定目标、其他同类、邻居、触边对象、遮挡处、碎片。评价时写清背景是否纳入、空类怎么算，先按块、视野还是患者平均，以及是否输入点击或真值框。\n\n## 检索后未计为新增独立真值的来源\n\n定向检索包括 DataCite、OpenAlex、Europe PMC、Zenodo、Figshare、Mendeley、GitHub、Kaggle 和 Hugging Face。用 erythrocyte、red blood cell、platelet、white blood cell、bone marrow、blood smear 等词与 segmentation、masks、instance 组合。未声称穷尽。只有发布包的条目保留实物口径，不虚构第三方指标。\n\n| 来源 | 实际边界与后续获取入口 |\n|---|---|\n| [LISC 原版](http://users.cecs.anu.edu.au/~hrezatofighi/Data/Leukocyte%20Data.htm) | 作者入口多次未取得可用原包。本地仅有第三方分类裁窗。若手工获取，请保留原视野、核、胞质及说明书，放在 /public/home/jjhe/dataset/lisc 下的新版本目录。 |\n| [Manescu 薄血片](https://doi.org/10.5522/04/12407567) 与[第三方实例附件](https://doi.org/10.5281/zenodo.24814347) | 已下载核查附件。两份 gt_masks 包分别有 25、24 个 NPY。[作者代码](https://github.com/Jenifer87/sickle-segmentation-audit) 明示 SAM 生成参考，另用 Cellpose-SAM。修订报告 146 个视野不能当作 146 幅独立专家标注。原图约 26 GB 未取，未并入正式库。 |\n| [PathOlOgics](https://doi.org/10.6084/m9.figshare.24119511) | 与 Elsafty 九个目录及多项计数相同，部分数目有差异，未证版本独立。 |\n| [Chula-RBC-12](https://github.com/Chula-PIC-Lab/Chula-RBC-12-Dataset) | 原版给中心点和类型，未核到逐细胞掩膜。 |\n| [RedTell](https://doi.org/10.5281/zenodo.7801430)、[erythroSight](https://doi.org/10.20383/103.0916) | 前者未核到符合限制的染色涂片制备，后者涉及相衬与镰变试验。明场光学本身并不排除染色涂片。骨髓活检组织及培养细胞未纳入。 |\n| [Kaggle BCCD with mask](https://www.kaggle.com/datasets/jeetblahiri/bccd-dataset-with-mask) | 文件 UUID 与 BBBC041Seg 重合，按重复分发线索处理。 |\n| [ALL-IDB 三类分层原件](https://drive.google.com/drive/folders/1F7kZ1SRWUD9R6aHLMkj3wsjcHnvlGuwP) | 已补齐页面的 5 个原始附件，视野、去背景图与独立掩膜不重复计库。合并版颜色已与原层核对，详见 ALL-IDB1。 |\n| [Elsafty 全合集](https://doi.org/10.6084/m9.figshare.c.7220115.v1) | 全部 25 个分割包已取。需要时可补原视野 2–23、25 与分类包，避免把同名目标计作新患者。 |\n\n## 对后续 AI 的输出要求\n\n新数据准备或跨域提案前，先逐行给出可核查的映射。共同标签只说明交集。\n\n| 源 → 目标 | 共同标签或限制 | 提案要交代的条件 |\n|---|---|---|\n| WBCAtt+ → Raabin | 核、胞质或整白细胞 | 空泡归属、嗜碱只有整细胞、是否沿用 927、周围红细胞处理 |\n| SSLSeg D1 → D2 | 三值专家掩膜 | 两组采集源、D1 标称 120² 但实物不齐、D2 为 300²、作者另附的二值结果、类别是否另有专家确认 |\n| Elsafty → IDB2 | 红细胞前景 | 单目标窗与整场、重叠团、截断过滤、四分之一标签尺寸、不可评价区域 |\n| ALL-IDB1 → WBCAtt+ | 红细胞和血小板 | 先核缺失血小板层和微小目标，前者视野、后者白细胞中心窗，按母图汇总，不能把 128² 图块随机重分 |\n| SegPC → PCMMD | 核对浆细胞选择范围 | 骨髓多目标与局部窗、核质并集、未标对象、病例编号、框或点击是否参与推理 |\n| AneRBC → MD-2019 | 无共同整红细胞真值 | 相近染色与分辨率无法弥补前景定义冲突 |\n| 细胞五分类 → 患者诊断 | 评价单位不同 | 定义病例聚合和患者级留出，不能把病例标签当单细胞形态 |\n\n## AneRBC 的本机核验入口\n\n使用含 NumPy 与 OpenCV 的 Python，依次运行以下命令。第二步将相同输入像素的全部母图合在一行，按灰度 <128 检查重复组内全部配对，输出 group_review.tsv。该表与逐文件 review.tsv 用途不同。后者包含极普遍的彩色通道提醒，不能将其 993 个母图提醒当成 993 个坏样本。screen.tsv 另汇集原图和 CBC 摘要、近似对数，按需复查。\n\n    python src/audit_anerbc.py /public/home/jjhe/dataset/anerbc/raw/AneRBC.zip runs/_dedup/anerbc\n    python src/anerbc_review.py /public/home/jjhe/dataset/anerbc/raw/AneRBC.zip runs/_dedup/anerbc\n\n重现时应固定图像解码器。第一步保持通道用于验证原件和透明度，第二步只为色阶敏感性查验读取三色。分组表和哈希保存在服务器，给外部 AI 只交本手册或同名 JSON。请勿附患者资料、影像、访问凭据、清单或原始报告。\n",
+ "guide": "# 血细胞图像数据字典与跨库核对手册\n2026-12-18 · hema-agy 研究工作台 · 供研究员和后续 AI 阅读\n\n本次共 56 个条目，其中 48 个原有条目，8 个新增发布版本。新增版本没有进入前两轮。文末另列未取得、重叠和排除来源。\n\n先把每个来源拆成“原图分支 × 标注层 × 评价单位”，再选择配对。文中“未知”表示尚未核准。没有目标标注的像素不能自动当作临床阴性。资料描述当前取得的版本，研究员保留最终取舍。\n\n## 先看会改变选库的实测事实\n\n- 第 49–52 项对应这轮补充的四套红细胞资料。Elsafty 是逐目标二值窗，IDB2 是宽高各缩为四分之一的形态层，ALL-IDB1 同时标白细胞、红细胞和血小板，AneRBC 是有重复及冲突的密集视野。都没有可靠的逐颗红细胞实例 ID。\n- AneRBC 的 1,000 幅母图只有 784 种图像。22 组相同图像同时带两个目录标签。12,000 块都来自这些母图。病例标签、图像身份、原始报告与前景轮廓必须分别核对。\n- Raabin 的 218 个嗜碱性粒细胞仅有整细胞边界。SSLSeg 的专家勾边与部分未复核分类标签要区分。SegPC 保留每个实例才能保留重叠，且只评指定浆细胞。\n- BM-Cells49 的 2,466 张在 MM-MCD 全部找到相同像素。同源外测不能支持独立采集域的结论。基础模型的预训练暴露还需另核。\n- 每个条目中的“用法”有时只核到了发布包的组织方式。外部结果带论文或作者名，不能解释为本地复现。核对过去实验请看“旧实验”行，设计新方案请同时读文末配对表。\n\n## 交给下一位 AI 的核对要求\n\n1. 输出候选配对表，逐行写源库与目标库、各自分支、标本、取景、标注对象与覆盖率依据、共同可评价类别、需要忽略的像素或对象、重合与划分、是否使用真值框、插值与目标相对尺度。任何缺证项单列，不用模型得分反证数据等价。\n2. 区分实例和语义。单图 ID、逐实例文件、对象多边形均能保留对象，但只有逐实例文件或独立轮廓能同时保留重叠。一个二值轮廓可以有多个连通块。一个分叶核也可以有多个区域。不得将区域数当实例数。语义图不能倒推实例。不同实例争用同一像素时，先保留原层，再声明忽略或优先规则。\n3. 先定义核、核外胞质、空泡、整细胞、接触边界和截断细胞。若整细胞层本来就包含核，胞质须用同一实例的整细胞减核。若原图互斥，用并集恢复整细胞。只有核的库不能对齐整细胞。部分目标有标注时，未标区域可能含真实目标，不能直接对全视野计误检。\n4. 细胞、视野、血片、患者和疾病标签不可跨层继承。分类应显式列出合并和剔除项，特别是原始细胞谱系、杆状核与分叶核、反应性淋巴、幼红细胞与成熟红细胞、巨核细胞与血小板、未知和伪影。属性须核对取值词典、缺失和不适用。问答、退化图、增强图、多焦面、原图派生裁窗同组。\n5. 发布版已经裁剪不代表没有缩放。正方形不代表原生尺度。完整视野直接压成 224²、真值框裁窗分类和原生单细胞分类是三种输入条件。先看屏幕上目标占比、背景比例、像素标定、标本制备和染色。基于真值框的分类只衡量已知位置后的识别，不能算检测效果。\n\n## 读数边界\n\n- 原有 48 个来源条目中，47 项由本地清点表逐行重算，另一项为儿科切片标注入口。包含同图扩展、同源汇编和不同版本，不能加总成独立队列。blood_patient 是 AML-Hehr、APL-AML、CaitoMorph 等的整合工作区。_cell_crops 是本地派生品，_paper_union 等目录是清单与附件。旧项目预处理产物不替代发布包。\n- 宽高均以像素计，依次为最小 / P10 / 中位 / P90 / 最大，分开统计，两边极值不保证在同一张图。方形以宽等于高计。图像、标注、病例分别注明分母。下列“训练、验证、测试”表示当前版本识别出的分区，来源可能是关联表或恢复名单。未分配不代表允许自建随机划分。\n- 新增主图对文件字节及解码像素分别查重。查重段列像素重复组，附录说明文件核对与不可比项。旧库查重沿用 2026-12-17 记录，主口径为解码像素 SHA-256 加尺寸，近似为 64 位差异哈希距离 ≤3 的候选对。跨区只检查已知分区。全片回执和标注入口不按该口径。零匹配不代表没有同源、重拍、衍生、近重复或同患者。原始记录与后续实验实际隔离分列。\n- 原始目标与专家资质依据发布说明、论文、原包及已有来源记录，凡未写清人员和方法均按未知。分辨率、文件形态、重复数量和像素值按实物。中文为阅读释义，原码保留。历史处理按 R001、R002 代码和运行清单，不能倒推原始标注范围。公开链接不自动赋予再分发许可。\n- 分割结果补充核对 CSV 位于 runs/R002/E4/20261218-110308-verified/。图和逐样本身份仅在本机。未重新训练、重划或修改任何原数据。\n\n## 先看这几种容易混用的情况\n\n| 目的 | 有直接证据的入口 | 不可直接混用的情况 |\n|---|---|---|\n| 红细胞语义 | WBCAtt+ 值 4、ALL-IDB1 绿色、AneRBC 黑色、IDB 白色、Elsafty 裁窗白色 | BBBC041Seg 混合细胞前景，BM-Cells49 主要有核红系，BCCD 只给框 |\n| 血小板像素 | WBCAtt+ 的值 3、ALL-IDB1 的蓝色第三前景（独立掩膜已核） | 巨核细胞、聚集图级类、血小板框都不提供单个血小板的像素实例 |\n| 白细胞整细胞 | D1、D2、Raabin 完整子集、WBCAtt+ 可合并；KRD 已是二值；NuClick 从 ID 派生 | 先核单目标与多目标、合成布局、空泡及边缘。WBC-Segmentation 只有核 |\n| 实例分离 | NuClick 单层编号、BM-Cells49 多边形、SegPC 独立文件 | 语义掩膜、采样圆和连通域不能替代。SegPC 只标感兴趣的浆细胞 |\n| 同任务但非独立域 | Acevedo 和 WBCAtt 系列，BCCD 和核库，BM-Cells49 和 MM-MCD | 同母图改裁法可评价预处理变化，不能作独立跨院外测 |\n\n",
+ "filter_definitions": {
+  "semantic": "语义掩膜，含目标窗和混合前景",
+  "instance": "可保留独立对象编号或文件",
+  "polygon": "保留对象轮廓，实例定义或配对仍待核",
+  "rbc": "单独可读的红细胞像素或红细胞目标窗",
+  "platelet": "有血小板像素层，须查缺件和编码"
+ }
+}
