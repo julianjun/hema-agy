@@ -29,6 +29,7 @@
 
 ## 数据集
 
+- [PROTOCOL](datasets/PROTOCOL.md)：分类与分割评估协议，使用旧划分前先看跨视野泄漏与标注差异复核。
 - [Acevedo PBC](datasets/acevedo-pbc.md)：外周血单细胞，8 个类别目录 · 17,092 张 · data.mendeley.com
 - [ALL-IDB1 · 多类语义分割版](datasets/all-idb1-seg.md)：多细胞视野和非重叠小块两套 · 106 条 · 语义·多类 · 红细胞、白细胞、血小板
 - [ALLocate 2026 public subset](datasets/allocate-2026-public-subset.md)：去标识公开子集，20 幅视野 · 20 张 · zenodo.org
@@ -51,7 +52,7 @@
 - [cAItomorph](datasets/caitomorph.md)：仅测试 ｜ 患者级测试集，409 人、18 种细诊断 · 201,560 张 · nefeli.helmholtz-munich.de
 - [CytoData](datasets/cytodata.md)：有划分的 4,994 张与大量候选图 · 558,762 张 · pmc.ncbi.nlm.nih.gov
 - [CytologIA](datasets/cytologia.md)：跨划分重复 53 组 ｜ 23 类血涂片，75,437 个框 · 69,168 张 · data.gouv.fr
-- [Elsafty RBCs for AI](datasets/elsafty-rbc.md)：局部目标窗，含单红细胞和重叠团，另有视野包 · 1,003,813 条 · 语义·逐目标文件 · 一处红细胞目标或一个重叠团
+- [Elsafty RBCs for AI](datasets/elsafty-rbc.md)：51 包校验通过 · 25 人 · 9 类原窗去重后 240,469 张 · 1,003,813 对分割窗，固定子集 25,000 张
 - [erythrocytesIDB 1 / 2 / 3](datasets/erythrocytesidb.md)：IDB1 大视野及单细胞窗，IDB2 大视野，IDB3 小图 · 901 条 · 语义·总层及三个独立形态层 · 红细胞总体、圆形、细长形及其他形态
 - [Haemorasis](datasets/haemorasis.md)：原片抽查 ｜ 353 张大幅血涂片 TIFF · EBI
 - [HemBLIP annotation CSV](datasets/hemblip-annotation-csv.md)：跨划分重复 1 组 ｜ 文本扩展，14,659 条主表记录与 185 条图谱记录 · 7,037 条匹配 · arxiv.org
