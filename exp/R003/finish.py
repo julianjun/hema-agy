@@ -14,7 +14,7 @@ def publish(dest,night,atlas_ok):
         entries=[]
         titles={'E1_overview':'全套线性基准','E1_heads':'线性与原型对照','E1_cka':'逐层 CKA','E1_geometry':'留出侧表征诊断',
             'E2_drops':'外源重染掉分','E2_layers':'重染逐层变化','E2_alignment':'无标签对齐诊断','E2_readout':'重染与颜色读出',
-            'E3_training':'六路训练曲线','E4_dev':'开发集演化','E4_overview':'13 模型统一对比','E4_delta':'相对 B0 的变化','E4_readout':'重染与类内颜色','E4_geometry':'表征诊断'}
+            'E3_training':'六路训练曲线','E3_losses':'图像与局部损失','E3_entropy':'图像与局部原型熵','E4_dev':'开发集演化','E4_overview':'13 模型统一对比','E4_delta':'相对 B0 的变化','E4_readout':'重染与类内颜色','E4_geometry':'表征诊断'}
         for key,label in titles.items():
             if key.startswith(e+'_') and (dest/f'{key}.pdf').exists():
                 shutil.copy2(dest/f'{key}.pdf',images)
@@ -22,7 +22,7 @@ def publish(dest,night,atlas_ok):
         if atlas_ok:
             paths={'E1':['KU/reverse','C4/reverse','WB/reverse','S1/reverse'],'E2':['shift_Ace8','shift_WB'],'E4':['V1/KU/reverse','V2/WB/reverse','V3/S1/reverse','V4/C4/reverse','V5/S3/reverse']}
             for key in paths.get(e,[]):
-                p=dest/'atlas'/f'{key}.png'
+                p=Path(os.path.relpath((dest/'atlas'/f'{key}.png').resolve()))
                 if p.exists():entries.append(f'- [样本对照 {key}]({p}) — 本机图，编号对应逐样本文件。')
         return '\n'.join(entries)
     pieces=current.split('\n## ')
@@ -39,9 +39,16 @@ def publish(dest,night,atlas_ok):
             rows=[]
             for m in report3.NEW:
                 v=pd.read_json(train/m/'steps.jsonl',lines=True)
-                assert len(v)==4000 and (train/m/'done').exists()
-                rows.append([m,len(v),v.time.median(),v.time.quantile(.95),v.reserved.max(),v.loss.iloc[-1]])
-            table='**表 3-2　4000 步训练记录**\n\n更新耗时为秒，显存为预留峰值。不同损失函数数值不可直接比较。\n\n'+report3.markdown(pd.DataFrame(rows,columns=['模型','步','中位数','P95','GiB','末步损失']),False)
+                assert v.step.tolist()==list(range(1,4001)) and (train/m/'done').exists()
+                # V1 records these two diagnostics at step 1 and every 50 steps.
+                sparse=['rank_fraction','condition'] if m=='V1' else []
+                if sparse:
+                    probe=(v.step==1)|(v.step%50==0)
+                    assert v.loc[~probe,sparse].isna().all().all()
+                    assert report3.np.isfinite(v.loc[probe,sparse].to_numpy()).all()
+                assert report3.np.isfinite(v.drop(columns=sparse).to_numpy()).all()
+                rows.append([m,len(v),v.time.median(),v.time.quantile(.95),v.wait.median()*1000,v.reserved.max(),v.loss.iloc[-1]])
+            table='**表 3-2　4000 步训练记录**\n\n每路一个种子。更新耗时为秒，等待为每步数据等待中位数（毫秒），显存为预留峰值。不同损失函数数值不可直接比较。\n\n'+report3.markdown(pd.DataFrame(rows,columns=['模型','步','中位数','P95','等待','GiB','末步损失']),False)
         else:table=(dest/f'{e}.md').read_text()
         intro={'E1':'7 个现成模型完成协议评测。IDB1 对五折等权平均。','E2':'按同一受试样本和干净训练头计分。逐行配对核对见 paired_checks.csv。','E3':'六路均完成 4000 步，并各保存四个 EMA 权重。','E4':'统一使用 4000 步主表，13 模型合表和分项 CSV 已生成。'}[e]
         expected={'E1':'跨域落差按相同标签及目标计算，见分项表和 matched_drop.csv。','E2':'原图与完整重构的宏 F1 和前景 Dice 落差见 self 各行。','E3':'六路均通过 200 步门槛。','E4':'每 1000 步开发分和最终测试分分别列出。'}[e]
@@ -80,7 +87,11 @@ def finish(dest,night=None):
             return True
         except Exception:
             traceback.print_exc();return False
-    with ThreadPoolExecutor(2) as p:
+    with ThreadPoolExecutor(3) as p:
+        if night:
+            import audit3
+            audit=p.submit(audit3.audit_tests,night)
+            audit3.audit_dev(night).to_csv(dest/'audit_dev.csv',index=False)
         a=p.submit(gallery)
         v=p.submit(verify3.verify,dest,night)
         charts3.chart(dest,night)
@@ -88,8 +99,22 @@ def finish(dest,night=None):
         v.result()
         verify3.diagnostics(dest,night)
         ok=a.result()
+        if night:audit.result().to_csv(dest/'audit_tests.csv',index=False)
     publish(dest,night,ok)
     if ok:(dest/'complete').touch()
     return ok
 if __name__=='__main__':
+    if sys.argv[1:2]==['--publish-existing']:
+        # Reuse the already verified tables and local galleries in a fresh run.
+        src=Path(sys.argv[2]).resolve()
+        assert (src/'verified').exists() and (src/'E4.md').is_file()
+        assert len(list((src/'atlas').glob('*/*/*.png')))==90
+        for key in ['audit_tests.csv','audit_dev.csv','diagnostics.pdf','main_macro.csv','main_fg.csv']:
+            assert (src/key).stat().st_size>0
+        for p in src.iterdir():
+            if p.name in ['meta.json','log.txt','mpl','complete','results.tmp']:continue
+            (out/p.name).symlink_to(p)
+        publish(out,True,True)
+        (out/'complete').touch()
+        sys.exit(0)
     sys.exit(int(not finish(out,Path(sys.argv[1]) if len(sys.argv)>1 else None)))

@@ -55,14 +55,32 @@ def chart(dest,night=None):
         save(f,dest,'E4_dev')
         train=next(R.glob('E3/*main/B0/steps.jsonl')).parents[1]
         f,a=axes(2,2,'Training history  /  means over 50 updates')
+        history={}
         for i,m in enumerate(NEW):
             t=pd.read_json(train/m/'steps.jsonl',lines=True)
             t=t.groupby((t.step-1)//50).mean(numeric_only=True)
+            history[m]=t
             for ax,key in zip(a,['loss','grad','cls_pp','patch_pp']):
                 if key in t:ax.plot(t.step,t[key],label=m,color=colors[i])
-                ax.set(title=key,xlabel='Updates')
+                ax.set(title={'loss':'Total loss (objectives differ)','grad':'Gradient norm','cls_pp':'Effective CLS prototypes','patch_pp':'Effective patch prototypes'}[key],xlabel='Updates')
         a[0].legend(ncol=3)
         save(f,dest,'E3_training')
+        f,a=axes(2,3,'Loss components  /  independent axes per run  •  50-update means',13,7)
+        for m,ax in zip(NEW,a):
+            t=history[m]
+            for key,color in zip(['cls','patch','region'],colors):
+                if key in t:ax.plot(t.step,t[key],label=key,color=color)
+            ax.set(title=m,xlabel='Updates',ylabel='Loss')
+            ax.legend(ncol=3)
+        save(f,dest,'E3_losses')
+        f,a=axes(1,2,'Prototype entropy  /  50-update means  •  V1 uses no prototype head',12,5)
+        for ax,key,label in zip(a,['cls_entropy','patch_entropy'],['Image','Patch']):
+            for i,m in enumerate(NEW):
+                t=history[m]
+                if key in t:ax.plot(t.step,t[key],color=colors[i],label=m)
+            ax.set(title=label,xlabel='Updates',ylabel='Entropy (nats)')
+            ax.legend(ncol=3)
+        save(f,dest,'E3_entropy')
     else:
         q=table('linear_proto')
         f,a=axes(2,4,'Classification  /  linear (blue) and prototype (orange) macro F1 (%)',15,9)
@@ -89,15 +107,26 @@ def chart(dest,night=None):
     a=table('attributes')
     w=table('shift')
     full=w[w.view.isin(['HR1','MDS1','Ra1','D11']) & ~w.aligned]
-    f,ax=axes(1,1,'Within-class readout and paired external staining',8,5)
+    f,ax=axes(1,2 if night else 1,'Within-class readout and paired external staining',13 if night else 8,5)
     for i,m in enumerate(ms):
         t=a[(a.model==m)&a.cell.isin(['Lymphocyte','Monocyte'])&(a.attribute=='cytoplasm_colour')]
         z=full[(full.model==m)&(full['head']=='linear')&full.task.isin(['KU','Ace8','EC'])]
         x=z['drop'].mean()*100;y=t.accuracy.mean()*100
-        ax[0].scatter(x,y,color=colors[i%7],s=42,marker='s' if m in NEW else 'o')
-        ax[0].annotate(m,(x,y),xytext=(4,5),textcoords='offset points',fontsize=8)
-    ax[0].margins(.2);ax[0].grid(alpha=.2)
-    ax[0].set(xlabel='Mean macro F1 loss under full OD transfer (points)',ylabel='WB cytoplasm colour accuracy (%)   ·   lymphocytes & monocytes')
+        detail=night and .5<=x<=3.1 and 69<=y<=75
+        for j,axis in enumerate(ax):
+            if j and not detail:continue
+            axis.scatter(x,y,color=colors[i%7],s=42,marker='s' if m in NEW else 'o')
+            if j or not detail:
+                shift=(4,-13) if j and m in ['V5','V2'] else (4,5)
+                axis.annotate(m,(x,y),xytext=shift,textcoords='offset points',fontsize=8)
+    for axis in ax:
+        axis.margins(.2);axis.grid(alpha=.2)
+        axis.set(xlabel='Mean macro F1 loss under full OD transfer (points)')
+    ax[0].set(ylabel='WB cytoplasm colour accuracy (%)   ·   lymphocytes & monocytes')
+    if night:
+        ax[0].add_patch(mpl.patches.Rectangle((.5,69),2.6,6,fill=False,color='#65758b',linestyle='--'))
+        ax[0].set_title('All models   /   circles: external, squares: 4,000 steps')
+        ax[1].set(xlim=(.5,3.1),ylim=(69,75),title='Detail of boxed region')
     save(f,dest,'E4_readout' if night else 'E2_readout')
     if not night:
         f,a=axes(1,2,'External basis replacement  /  mean paired drop across four donors (points)',11,4)

@@ -61,6 +61,14 @@ def gallery(t,members,dest,base,features_root,net,focus,ck=None):
     picks={'reverse':(score if cls else gain)[reverse].nlargest(16).index}
     if old:
         picks.update(worst=score.nlargest(16).index,best=score.nsmallest(16).index,typical=(score-score.median()).abs().nsmallest(16).index)
+    else:
+        # Use the same model slots and row indices for the opposite direction.
+        if cls:
+            other=pred[others[0]]
+            picks['opposite']=other.loss[(~fail)&(good==0)].nlargest(16).index
+        else:
+            picks['opposite']=gain[gain<0].nsmallest(16).index
+        picks['typical']=(score-score.median()).abs().nsmallest(16).index
     if not cls:
         masks={m:np.load(base/m/key/f'{t}_pred.npy','r') for m in members}
     else:
@@ -102,7 +110,7 @@ def gallery(t,members,dest,base,features_root,net,focus,ck=None):
                 line.append((tile(err),f'{focus} errors\nedge / inside'))
             line.append((heat(a[i],orig[i]),f'{focus}\n'+('CLS attention' if cls else 'center cosine')))
             lines.append(line)
-        render(dest/f'{group}.png',f'{t}  |  {group}  |  {focus}  |  '+('ground truth, nearest source, predictions and confidence, attention' if cls else 'red: whole cell error   cyan: internal label error'),lines)
+        render(dest/f'{group}.png',f'{t}  |  {group}  |  {focus}  |  '+('GT, nearest source, predictions & confidence, attention' if cls else 'red: whole cell error   cyan: internal label error'),lines)
 def color_cases(dest):
     for d in ['Ace8','WB']:
         folder=color/'BloomS'/('shift_'+d)
@@ -127,8 +135,8 @@ def color_cases(dest):
         if worst:render(dest/f'shift_{d}.png',f'BloomS {d} / four donors',worst)
 def make(dest,night=None):
     if night:
+        net=model('B0',Path(json.loads((night/'progress.json').read_text())['trained']['B0'])/'ema4000.pt')
         for m in NEW[1:]:
-            net=model('B0',Path(json.loads((night/'progress.json').read_text())['trained']['B0'])/'ema4000.pt')
             for t in ['KU','C4','C8','WB','S1','S3']:
                 gallery(t,['B0',m],dest/m/t,night,night/'B0'/'extract'/'B0',net,'B0')
     else:

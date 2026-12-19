@@ -30,14 +30,38 @@ def tables(dest,night):
         return v.rename_axis('任务').reset_index()
     if night:
         a=load('development')
-        for key,title in [('dev','KU / WB 开发演化'),('devred','锁定后单列的 Elsafty 演化')]:
-            v=a[a.kind==key].pivot(index='model',columns='step',values='score').reindex(NEW)
-            t.add(title,'各步开发分（%）。KU / WB 四项等权。Elsafty 分类和分割各一半，不参与选步。',v.rename_axis('模型').reset_index())
-        panel0=load('classification_summary')
-        extras=panel0[panel0.model.str.endswith('-best')]
-        if len(extras):
-            ex=extras[(extras['head']=='linear')&extras['mode'].isin(['zero','full'])]
-            t.add('提前峰值附表','仅开发分较第 4000 步高出 2 点以上的早期模型，分类宏 F1（%）。',ex[['model','task','macro','ba']])
+        assert len(a)==60 and not a.duplicated(['model','step','kind']).any()
+        dev=a[a.kind=='dev']
+        v=dev.pivot(index='model',columns='step',values='score').reindex(NEW)
+        t.add('KU / WB 开发综合分','每列为更新步数。KU 和 WB 各两项，四项等权（%）。第 0 步共用同一初始权重。',v.rename_axis('模型').reset_index())
+        for key,cols,labels,title,desc in [
+            ('dev',['KU','Ra','WB3','S1'],['KU','Raabin → KU','WB','Raabin-Seg → WB'],'开发集四项分数',
+             '两项分类均用 KU 五类 2344 张，报线性宏 F1。两项分割均用 WB 1026 张，报三类原型 mIoU。单位为 %。'),
+            ('devred',['EC','ES'],['分类宏 F1','分割 mIoU'],'锁定后单列的 Elsafty 曲线',
+             '分类 15172 窗，分割 2000 窗（%）。其中患者 17 与 C12 / S4 分别重合 5394 / 1000 窗。两项均不参与选步，不能作为独立测试证据。')]:
+            x=a[(a.kind==key)&((a.step>0)|(a.model=='B0'))][['model','step']+cols].copy()
+            x.loc[x.step==0,'model']='共同起点'
+            x.columns=['模型','步']+labels
+            t.add(title,desc,x)
+        selection=pd.DataFrame({'峰值步':v.idxmax(axis=1),'峰值分':100*v.max(axis=1),
+                                '4000 步':100*v[4000],'差值':100*(v.max(axis=1)-v[4000])})
+        selection['加附表']=np.where(selection['差值']>2,'是','否')
+        t.add('附表触发记录','开发峰值减去第 4000 步得分，严格大于 2 个百分点才加附表。主榜一律使用 4000 步。',selection.rename_axis('模型').reset_index(),False)
+        extra=sorted(c.loc[c.model.str.endswith('-best'),'model'].unique())
+        assert extra==sorted(m+'-best' for m in NEW if selection.loc[m,'差值']>2)
+        for tab,modes,metric,title in [(c,['full','zero'],'macro','分类宏 F1'),(s[s.group=='all'],['full_linear','zero_linear','full_proto','zero_proto'],'fg','分割前景 Dice')]:
+            ex=tab[tab.model.isin(extra)&tab['mode'].isin(modes)].copy()
+            if ex.empty:continue
+            assert not ex.task.isin(['C12','S4']).any()
+            if 'head' not in ex:ex['head']=ex['mode'].str.split('_').str[-1]
+            x=ex.pivot(index='task',columns=['model','head'],values=metric)
+            x.columns=[f"{m[:-5]} {h}" for m,h in x.columns]
+            t.add('提前峰值附表 · '+title,'均为 1000 步。域内全量与跨域零样本（%），IDB 对五折等权。C12、S4 仅评 4000 步。',x.rename_axis('任务').reset_index())
+        for tab,modes,metric,title in [(c[c['head']=='linear'],['full','zero'],'macro','线性宏 F1'),(s[s.group=='all'],['full_linear','zero_linear'],'fg','线性前景 Dice')]:
+            x=tab[tab.model.isin(EXTERNAL+NEW)&tab['mode'].isin(modes)].pivot(index='task',columns='model',values=metric).reindex(columns=EXTERNAL+NEW)
+            assert x.notna().all().all()
+            x.to_csv(dest/('main_'+metric+'.csv'))
+            t.add('13 模型合表 · '+title,'单位为 %。前七列为现成模型，架构与预训练暴露不同。后六列为共同起点、同一预算、单训练种子。分母同表 1-1。',x.rename_axis('任务').reset_index())
     intra=['KU','Ace8','HR','Cyto','MDS','EC','IDB']
     cross=list(CROSS)
     for names,mode,label in [(intra,'full','域内全量'),(cross,'zero','跨域零样本')]:
@@ -72,13 +96,28 @@ def tables(dest,night):
     t.add('跨库核质分层','共同四类 2749 张，嗜碱 349 张，全量 3098 张。单位为百分数。',a[['task','model','mode','group','n','fg','miou','dice1','dice2','whole']].assign(n=a.n.astype(int)))
     a=load('geometry')
     t.add('留出侧表征探针','外观与坐标为 R²，空间匹配、区域 IoU、空间熵、有效秩比例为 0–1，距离单位为 patch。',a[a.model.isin(ms)][['model','dataset','rgb','hist','hog','dct','lbp','coordinate','spatial_entropy','match','region_iou','patch_rank_fraction','distance']],False)
+    if night:
+        t.add('图像与局部有效秩','对相同留出样本计算。两项 fraction 为有效秩除以最大可能秩。',a[a.model.isin(ms)][['model','dataset','cls_rank','cls_rank_fraction','patch_rank','patch_rank_fraction']],False)
+        b=load('deciles')
+        x=b[b.model.isin(ms)].pivot(index=['dataset','model'],columns='decile',values='error')
+        t.add('按注意力十分位统计的分割错误','每图按末层 CLS 注意力从低到高分十组，表内为组内像素错率（%）。WB 384 张，KRD 179 张。',x.reset_index())
+        b=load('classification_classes')
+        x=b[b.model.isin(ms)&b.task.isin(['MDS','Cyto','KU'])&(b.tier=='Tail')&(b['head']=='linear')&(b['mode']=='full')]
+        t.add('三库低频类别召回','按训练频数预先分层。count 为该类测试数，线性召回率单位为 %。',x.pivot(index=['task','label','count'],columns='model',values='recall').reset_index())
+        x=s[s.model.isin(ms)&(s.task=='WB')&(s.group=='all')&s['mode'].isin(['full_linear','full_proto'])]
+        t.add('WB 血小板与空泡召回','在 3098 张图上累积像素混淆矩阵，单位为 %。',x[['model','mode','recall3','recall5']].rename(columns={'recall3':'血小板','recall5':'空泡'}))
+        x=s[s.model.isin(ms)&s.task.isin(['KRD','S3'])&s['mode'].isin(['full_linear','full_proto','zero_linear','zero_proto'])&(s.group!='all')]
+        t.add('KRD 按偏心程度分组','偏心量大于 0.2 为 offcenter，其余为 central。报二类前景 Dice（%）。',x.pivot(index=['task','mode','group','n'],columns='model',values='fg').reset_index().astype({'n':int}))
+        x=load('linear_proto')
+        t.add('分类线性与原型差值','全量或零样本线性宏 F1 减原型宏 F1，单位为百分点。',pivot(x[x['mode'].isin(['full','zero'])],'linear_minus_proto',intra+cross))
     z=load('shift')
     z=z[z.model.isin(ms)&~z.aligned]
     for h in ['linear','proto']:
         for d in ['KU','Ace8','EC','WB','WB3','ES']:
             a=z[(z.task==d)&(z['head']==h)].pivot(index='view',columns='model',values='drop').reindex(columns=ms)
             a=a.rename(index={k+z:f'{k} α={alpha}' for k in ['D1','Ra','HR','MDS'] for z,alpha in [('1','1'),('5','0.5')]})
-            q.add(f'{d} · {h} · 相对原图的变化','原图减扰动，分类为宏 F1、分割为前景 Dice，单位为百分点。α=1 完全替换，α=0.5 半量混合，self 为完整自重构。',a.rename_axis('视图').reset_index())
+            desc='原图减扰动，分类为宏 F1、分割为前景 Dice，单位为百分点。α=1 完全替换，'+('' if night else 'α=0.5 半量混合，')+'self 为完整自重构，gray 为灰度。'
+            q.add(f'{d} · {h} · 相对原图的变化',desc,a.rename_axis('视图').reset_index())
     aa=load('attributes')
     aa=aa[aa.model.isin(ms)]
     for key in ['cytoplasm_colour','granule_colour','nucleus_shape','chromatin_density']:
